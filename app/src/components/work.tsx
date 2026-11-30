@@ -63,7 +63,7 @@ export function Work() {
 }
 
 /** The moving row. Each card is placed by hand every frame, wrapping to the end once it is off screen. */
-function Drift() {
+export function Drift() {
   const rowRef = useRef<HTMLUListElement>(null)
   const cardRefs = useRef<(HTMLLIElement | null)[]>([])
   const hover = useRef(false)
@@ -186,7 +186,7 @@ function ProjectImage({ project, index, float }: { project: Project; index: numb
   )
 }
 
-function CardMedia({ media, label, active }: { media: Media; label: string; active: boolean }) {
+export function CardMedia({ media, label, active }: { media: Media; label: string; active: boolean }) {
   if (media.kind === 'chomp') return <ChompVisual />
   if (media.kind === 'video') return <LoopVideo media={media} label={label} active={active} />
   return (

@@ -5,10 +5,10 @@ import { onSoundChange, setSoundEnabled, soundEnabled } from '@/lib/sound-pref'
 import { setupMusic, unlockMusic } from '@/lib/music'
 
 /**
- * Corner icon button for the background music. Browsers only play audio after a click or
+ * Icon button for the background music: in the corner by default, or `inline` inside a bar. Browsers only play audio after a click or
  * key press, so the first interaction anywhere on the page unlocks it.
  */
-export function SoundToggle() {
+export function SoundToggle({ inline = false }: { inline?: boolean }) {
   const [on, setOn] = useState(soundEnabled)
   useEffect(() => onSoundChange(setOn), [])
   useEffect(setupMusic, [])
@@ -32,7 +32,11 @@ export function SoundToggle() {
       aria-pressed={on}
       aria-label={on ? 'Turn music off' : 'Turn music on'}
       title={on ? 'Music on' : 'Music off'}
-      className="fixed bottom-4 left-4 z-50 grid size-10 place-items-center rounded-full border border-line bg-bg/70 text-muted backdrop-blur-md outline-none transition-colors hover:border-fg/25 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-2/60"
+      className={
+        inline
+          ? 'grid size-9 place-items-center rounded-full text-muted outline-none transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-2/60'
+          : 'fixed bottom-4 left-4 z-50 grid size-10 place-items-center rounded-full border border-line bg-bg/70 text-muted backdrop-blur-md outline-none transition-colors hover:border-fg/25 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-2/60'
+      }
     >
       <motion.span key={on ? 'on' : 'off'} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 22 }}>
         <Icon className="size-[18px]" strokeWidth={1.75} />

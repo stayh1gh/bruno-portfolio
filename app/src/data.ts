@@ -18,6 +18,28 @@ export const STORY: StorySeg[] = [
   { t: '.' },
 ]
 
+/** Option F, first screen. */
+export const HERO = {
+  name: 'Bruno Paradas',
+  role: 'Design Engineer',
+  blurb: 'I design, build and ship products and design systems. Currently at BuzzFeed, remote from Brazil.',
+}
+
+/**
+ * Option F, "About". DRAFT copy written by Claude from Bruno's own story text: Bruno to rewrite.
+ * `lead` is the big statement, `body` the paragraph under it, `ways` the "How I work" rows.
+ */
+export const ABOUT_F = {
+  lead: 'I work where design meets code. I sketch the idea, build the system and ship the real thing, not just the mockup.',
+  body: 'Eight years designing mobile and web products, B2C and B2B, building design systems and leading teams at BuzzFeed, Walmart, frete.com, Loadsmart and Jusbrasil. These days I design, build and ship web products myself, with AI agents as part of the team.',
+  ways: [
+    { title: 'Start in the real material', text: 'I prototype in code early, so what gets reviewed is what ships.' },
+    { title: 'Systems before screens', text: 'Tokens, components and rules first. Screens come out consistent, and fast.' },
+    { title: 'AI as a teammate', text: 'I build with agents every day, and I design systems they can read.' },
+    { title: 'Ship, then sharpen', text: 'Small releases, real feedback, steady polish.' },
+  ],
+}
+
 /**
  * The statement between the intro and the projects. PLACEHOLDER copy: replace with Bruno's words.
  * `quiet` phrases are shown in grey.

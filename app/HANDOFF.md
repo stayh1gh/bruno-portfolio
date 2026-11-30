@@ -13,7 +13,8 @@ Everything is committed and pushed. Never merge to `main` without Bruno.
 | Snapshot: first astronaut version ("Option B") | branch `claude/portfolio-option-b` (`12455aa`) |
 | Snapshot: illustrated astronaut + astronaut avatar + simple timeline ("Option C") | branch `claude/portfolio-option-c` (`629275a`) |
 | Snapshot: dot astronaut on a grainy background ("Option D") | branch `claude/portfolio-option-d` |
-| Snapshot: dot astronaut + dot space, cold palette, statement section, drifting Featured Work row ("Option E", current) | branch `claude/portfolio-option-e` |
+| Snapshot: dot astronaut + dot space, cold palette, statement section, drifting Featured Work row ("Option E") | branch `claude/portfolio-option-e` |
+| Snapshot: four clean sections, giant type, two flavours F1 Orbit / F2 Type ("Option F", current) | branch `claude/portfolio-option-f` |
 | App | `app/` (React 19 + Vite + Tailwind v4 + Motion + Lenis + three.js) |
 | Design | Figma "Bruno — Portfolio 2026" (`Pzut3K1Rp04QZwguSdJLUK`), Direction B, cards at node `9:297` |
 | Local worktree (Bruno's Mac) | `personal/portfolio-worktrees/motion-redesign`; the root portfolio checkout is on another branch with uncommitted work, don't touch it |
@@ -26,34 +27,55 @@ npm install
 npm run dev -- --port 4185
 ```
 
-## What the page is now (Option D)
+## What the page is now (Option F, 2026-11-30)
 
-1. **Intro (story)** — `src/components/story.tsx`, copy in `src/data.ts` (`STORY`).
-   - Text: one paragraph, pure white `#FFFFFF`, sans only; bold on "Bruno Paradas", "design, build, and ship", "Buzzfeed". Typed at an even pace (23 letters/s, no pauses, no caret), starting shortly after the dots begin to arrive. Left on desktop (max 54% width), centred on phones. Pinned for 150svh; scrolling fast-forwards the typing. Scroll hint: a floating mouse icon only.
-   - **Dot astronaut** — `src/components/dot-astronaut.tsx` (three.js Points + shader, one draw call, screen-pixel space):
-     - Intro: the dots sweep in from off-screen left as one dense, bright ray of sand in a single long S-curve (it dips, then rises toward the helmet; thin at head and tail), after a ribbon-wave image Bruno shared; then the ribbon opens up into the figure (~3.8s). No loading ring any more.
-     - Dots are scattered at random inside `public/images/story/astronaut-body.webp` (1304×2311, transparent). Most sit on the drawing's contours (edge detection on its line work, shadow edges and silhouette), which read as bright dotted lines like the reference; a dim fill lies between them (`FILL` / `EDGE`), densest on the helmet (`SPOTS` / `detailWeight`). `SPACING` (4.9px) sets the overall amount. Most dots tiny, ~6% bigger ones that twinkle.
-     - Visor: the face in the drawing is masked out (`VISOR` outline, source px) → dark glass with a bright rim, a few dim dots and one soft reflection. Bruno asked for no face in the helmet.
-     - Gloomy low-key light, baked per dot: lit from the upper left, right/under sides in shadow, legs fading into the dark; a slow shadow drifts across the figure (shader).
-     - Glow: premultiplied additive blending (soft core + small halo). Colour `#dbe6f7` (cold blue-white).
-     - Fake depth (distance from the silhouette edge): gentle turn toward the cursor + idle sway, soft perspective.
-     - Hover: the dots drift away from the cursor and drift back (added back at Bruno's request). No cursor light/glow.
-     - On scroll out of the intro: the figure rises, turns and its dots fly off to the right (they return in the statement section).
-   - Earlier experiments Bruno rejected: a sparse "silhouette only" version, an empty visor, and a version with a filled plain visor. He preferred the stipple that follows the illustration, now with variable density.
-1b. **Statement** — `src/components/statement.tsx`, copy in `src/data.ts` (`STATEMENT`, **placeholder text**, `quiet` phrases shown in grey). A breathing pause between the astronaut and the projects, after shaahid.in: a narrow centred column, lots of room, small outline "Get in touch" button.
-   - **Dots bring the text in** — `src/components/dot-transit.tsx` (fixed full-screen canvas): after leaving the astronaut to the right, the dots come back in from the right as one ray and fly straight onto the text's lines in reading order (one box per character, measured from the real layout), and the text fades in as the dots fade (`reveal` motion value). No stop on the way: an orb they gathered into midway was removed at Bruno's request. All tied to where the text block is on screen; reverses on scroll up. Reduced motion: text is just there. An earlier version with dot drawings on either side (`dot-build.tsx`, commit `e35004a`) was removed at Bruno's request.
-2. **Background** — `src/components/space-backdrop.tsx`: plain cold blue-black `#06080c` (Bruno asked for blacker and cold colours) behind the whole page, with a fixed, still SVG film grain (fine cold specks at 4.5% opacity; Bruno found 12% too strong, then asked for a bit less than 6.5%, and didn't want it moving). The space painting and comets were removed (and `galaxy.tsx` deleted).
-   - **Dot space** — `src/components/dot-space.tsx`, a fixed full-screen WebGL canvas behind the whole page (mounted in `SpaceBackdrop`), in the same dots as the astronaut but dimmer: stars (wrap around, so they never run out), a spiral galaxy (upper left of the intro) and a small planet (upper right); after the intro only the stars continue (a second galaxy and planet further down were removed at Bruno's request). Scroll parallax (stars 6–26%, objects 35%), cursor parallax, galaxies turn, planets spin and are lit from the upper left, stars twinkle. Positions in `place()`; seeded random so rebuilds keep dots in place. A ringed planet at the intro's lower left was removed (Bruno didn't like it). Shared dot colour/shader in `src/components/dots.ts`.
-3. **Work** — `src/components/work.tsx`, "Featured Work": centred title (72px on desktop) with a count, then a simple carousel after a reference Bruno shared on 2026-11-30: one edge-to-edge row of the six featured project images drifting slowly to the left without stopping (`SPEED`, in card widths per second; cards 48vw wide on desktop, `GAP` 36px). Images only for now (Bruno is designing the card); each also floats (slow rise and fall with a slight tilt). One copy of each project: `Drift` places every card by hand each frame and moves a card to the end of the row once it is off screen on the left, so live media (the video, Chomp) never jumps. The row eases to a stop under the pointer; hovering a project shows "View project" ("Coming soon" for Chomp). Reduced motion: a plain row you scroll sideways. Square corners for now. **Section order is Intro → Featured Work → Statement → Footer** (Bruno swapped the projects and the text section), so the dots that leave the astronaut come back for the statement after the projects.
-   - Earlier versions of this section, all replaced: a 3×2 grid with name and tag on each card (`79311fc`), a floating carousel with far-off next/previous (`2d67ad6`), a stacked list (`667a73a`), a pinned one-at-a-time sequence carried by rays of dots (`8de8683`).
-   - It lists `FEATURED` from `data.ts`: projects with a written case study (`href`) plus Chomp. Six now: Reflections, Chomp, GameplayWiz, Smartify, Frete.com, Jusbrasil. The last three were added on 2026-11-30 from the live site's `js/data.js` (the five written case studies there); their headlines are Claude's wording and their covers were converted from the root `images/*.png` into `app/public/images/cards/`. The two BuzzFeed projects and Walmart stay in `PROJECTS` but are not shown.
-4. **Footer** — astronaut avatar with Bruno's moustache and goatee (`public/images/avatar.webp`), floating; "Want to build something? **Let's talk**". Credit line "Space illustrations: Magnific".
-5. **Overlays** — About and Other work, white sans. About's timeline: a straight line with a glowing point that travels down as you scroll.
-6. **Global** — custom cursor (frosted-glass ring that sits exactly on the pointer: no spring on its position, which used to trail by ~60ms and read as lag; "View"/"Soon" disc on cards); Lenis smooth scroll; container up to 2200px with 96px side padding on desktop.
-7. **Music** — `src/lib/music.ts`: quiet loop (8% volume, starts at 0:23) from the first click; volume icon button bottom-left.
+Bruno found Option E "too much" and asked for a cleaner option that keeps the space vibe, with this
+architecture: 1. big headline, 2. text about what he likes doing / how he works, 3. main projects,
+4. contact. He asked for up to two options, "clean but with personality", and shared references:
+shaahid.in (personality, dark; its orbiting "work section" experiment), motionsites "axon" and
+"dot-portrait" (dotted look), remygodet.fr (intro, but as a dot), gustavowascheck.com (full-screen
+first view, the about section), alexkyr.com (animated projects, videos later), fabio.freire.nom.br
+and romanjeanelie.com (huge full-width headlines), saschas.ai (simplicity), nareshkhatri.dev
+(clean outer space), thiagovitamina.com (mouse interactions, organisation). The impeccable skill
+(`~/.agents/skills/impeccable`, brand register) was used; PRODUCT.md at the repo root still
+describes the old static site.
 
-Reference for the dot look: motionsites.ai `?prompt=dot-portrait` (preview video
-`https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/noa-made-of-dots.mp4`).
+Everything for Option F lives in `src/components/f/`; `src/App.tsx` mounts only that. Option E's
+components (story, dot-astronaut, statement, dot-transit, dot-space, overlays) are still in the
+tree but unused; the working Option E is the `claude/portfolio-option-e` branch.
+
+**Two flavours, same base** (`f/option.ts`): `/` is **F1 Orbit**, `/?v=2` is **F2 Type**. A small
+"F1 Orbit / F2 Type" switch is on the page for comparing (`OptionSwitch` in `App.tsx`): remove it
+once Bruno picks.
+
+- **Type**: display face Bricolage Grotesque Variable (`--font-display`, weight 200–800, width
+  75–100%) for the big lines; Geist for text. Palette unchanged (cold blue-black `#06080c`, text
+  `#e8eef8`, accent `#5b86ff` used sparingly).
+- **Loader** (`f/loader.tsx`): one dot counting to 100 (about 1.5s, a blink on later visits in the
+  tab; waits for the display font). When it finishes, `go` flips in `App.tsx`.
+- **Background** (`f/dot-field.tsx`): fixed canvas of sparse dot stars that burst out of the
+  loader's dot, drift with scroll, and move away from the cursor. F1 adds one dot spiral galaxy in
+  the hero that leans toward the cursor and fades as the hero scrolls off. No grain, no planet.
+- **Nav** (`f/nav.tsx`): wordmark, About, Work, music button, "Let's talk". No background; it
+  slides away on scroll down and returns on scroll up.
+- **1. Hero** (`f/hero.tsx`, copy `HERO` in `data.ts`): full screen. `FitLine` (`f/fit-line.tsx`)
+  sizes a line of type to fill the width exactly. F1: one giant "Bruno Paradas", with the role and
+  a short blurb above it, galaxy over it. F2: two giant condensed lines, "Bruno Paradas" /
+  "Design Engineer", whose letters get heavier near the cursor.
+- **2. About** (`f/about.tsx`, copy `ABOUT_F` in `data.ts`, **draft copy by Claude**): label column
+  on the left, content on the right, hairline rows. Big statement that lights up word by word on
+  scroll, a paragraph, "How I work" rows, "Experience" rows from `CAREER`, links to LinkedIn and
+  the résumé.
+- **3. Featured work** (`f/projects.tsx`): heading + the six `FEATURED` projects. F1:
+  `f/orbit.tsx`, the projects circle on a tilted ring (near = big and sharp, far = small and dim),
+  the one in front is named underneath; hover pauses and names that one; drag to spin. F2: the
+  drifting carousel from Option E (`Drift` in `work.tsx`).
+- **4. Contact** (`f/contact.tsx`): giant "Let's talk" (mailto), email with copy button, LinkedIn,
+  résumé, small astronaut avatar.
+
+Not done / to review: Bruno's own copy for About; project videos (he said later); the three newer
+project headlines; reduced-motion path is implemented but was not tested; `/resume.pdf` and
+`/project.html` are not served by this dev app.
 
 ## Not in git (on purpose)
 
