@@ -26,8 +26,8 @@ export default function App() {
         <SpaceBackdrop />
         <main id="top">
           <Story />
-          <Statement />
           <Work />
+          <Statement />
         </main>
         <Footer />
       </div>
