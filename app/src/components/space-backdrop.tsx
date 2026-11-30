@@ -16,7 +16,7 @@ export function SpaceBackdrop() {
     <>
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ background: SPACE_BOTTOM }} />
       <DotSpace />
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 opacity-[0.065]" style={{ backgroundImage: NOISE }} />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 opacity-[0.045]" style={{ backgroundImage: NOISE }} />
     </>
   )
 }

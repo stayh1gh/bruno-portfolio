@@ -12,7 +12,7 @@ export function Footer() {
     viewport: { once: true, margin: '-60px' },
   }
   return (
-    <footer id="contact" className="relative flex flex-col items-center px-5 pb-12 pt-24 text-center md:pt-40">
+    <footer id="contact" className="relative flex flex-col items-center px-5 pb-12 pt-10 text-center md:pt-16">
       {/* Avatar: the intro's astronaut with Bruno's moustache and goatee, floating gently. */}
       <motion.div {...rise} transition={{ duration: 0.9 }}>
         <motion.img

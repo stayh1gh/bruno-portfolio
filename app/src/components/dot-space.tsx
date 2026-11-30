@@ -90,11 +90,11 @@ type Spot = { x: number; y: number; r: number }
 function place(vw: number, vh: number): { galaxy: Spot; planet: Spot } {
   if (vw >= 1024)
     return {
-      galaxy: { x: vw * 0.26, y: vh * 0.22, r: Math.min(vw * 0.17, vh * 0.27) },
+      galaxy: { x: vw * 0.17, y: vh * 0.22, r: Math.min(vw * 0.12, vh * 0.19) },
       planet: { x: vw * 0.9, y: vh * 0.165, r: vh * 0.034 },
     }
   return {
-    galaxy: { x: vw * 0.32, y: vh * 0.17, r: Math.min(vw * 0.33, vh * 0.2) },
+    galaxy: { x: vw * 0.24, y: vh * 0.17, r: Math.min(vw * 0.25, vh * 0.15) },
     planet: { x: vw * 0.84, y: vh * 0.24, r: vh * 0.016 },
   }
 }

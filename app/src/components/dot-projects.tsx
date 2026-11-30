@@ -13,7 +13,8 @@ import { DOT_BLENDING, DOT_COLOR, DOT_FRAGMENT, seeded } from './dots'
  *   simply fades in beside it → hold → the project fades back into the cloud → the cloud closes into a
  *   ray that flies off to the right, while the next ray comes in.
  *
- * The first project only has the ray coming in; after the last one there is only the ray leaving.
+ * The first project only has the ray coming in. The last one is not sent away: the stage unpins
+ * while it is on show and it scrolls off with the page (so the footer follows straight after).
  * The dots do not draw the picture: they are just a cloud, so the project itself stays clean.
  *
  * This component runs the whole sequence from the scroll position: it draws the dots, and sets
@@ -271,7 +272,8 @@ export function DotProjects({ sectionRef, stageRef, cardRef, opacities, float, p
       time += dt
       const vh = window.innerHeight
       // Project units: 0 when the stage pins, + 1 per project scrolled.
-      const target = -section.getBoundingClientRect().top / (perProject * vh)
+      // Capped inside the last project's hold: it is never sent away, it leaves with the page.
+      const target = Math.min(N - 1 + 0.6, -section.getBoundingClientRect().top / (perProject * vh))
       u = first ? target : u + (target - u) * (1 - Math.pow(0.003, dt))
       first = false
       const k = Math.floor(u - T.outFrom)

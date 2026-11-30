@@ -11,6 +11,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Screen heights of scrolling each project gets while the section is pinned. */
 const PER_PROJECT = 0.9
+/** The last project is not sent away: partway through its turn the stage unpins and it scrolls off with the page. */
+const LAST_HOLD = 0.55
 
 /**
  * Featured work: a pinned stage that shows one project at a time, image on the left (near the
@@ -30,7 +32,7 @@ export function Work() {
   const float = useMemo(() => ({ cx: motionValue(0), cy: motionValue(0), cr: motionValue(0), tx: motionValue(0), ty: motionValue(0) }), [])
 
   return (
-    <section id="work" ref={sectionRef} aria-label="Featured work" className="relative" style={{ height: `${(PROJECTS.length * PER_PROJECT + 1) * 100}svh` }}>
+    <section id="work" ref={sectionRef} aria-label="Featured work" className="relative" style={{ height: `${((PROJECTS.length - 1 + LAST_HOLD) * PER_PROJECT + 1) * 100}svh` }}>
       <div ref={stageRef} className="sticky top-0 flex h-svh flex-col overflow-hidden px-5 pb-10 pt-[92px] md:px-8 md:pt-[112px] xl:px-24">
         <DotProjects sectionRef={sectionRef} stageRef={stageRef} cardRef={cardRef} opacities={opacities} float={float} perProject={PER_PROJECT} reduce={reduce} />
 
@@ -120,7 +122,7 @@ function ProjectCard({ project, opacity }: { project: Project; opacity: MotionVa
       data-cursor="view"
       data-cursor-label={project.href ? 'View' : 'Soon'}
       style={{ opacity, pointerEvents }}
-      className="group/card absolute inset-0 block overflow-hidden rounded-xl border border-line bg-card shadow-[0_30px_80px_-20px_rgb(0_0_0/0.7)] outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60"
+      className="group/card absolute inset-0 block overflow-hidden border border-line bg-card shadow-[0_30px_80px_-20px_rgb(0_0_0/0.7)] outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60"
     >
       <CardMedia media={project.media} label={project.client} />
     </Wrapper>
