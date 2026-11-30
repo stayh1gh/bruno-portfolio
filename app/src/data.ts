@@ -75,7 +75,7 @@ export const STORY_LONG: StorySeg[] = [
 
 export type Media =
   | { kind: 'video'; mp4: string; webm: string; poster: string }
-  | { kind: 'image'; src: string; position?: string; bg?: string }
+  | { kind: 'image'; src: string; position?: string; bg?: string; fit?: 'contain' }
   | { kind: 'chomp' }
 
 export type Project = {
@@ -120,6 +120,35 @@ export const PROJECTS: Project[] = [
     tags: ['UX/UI', 'Product'],
     media: { kind: 'image', src: '/images/cards/gameplaywiz.webp' },
     href: '/project.html?project=gameplaywiz',
+  },
+  // The next three have written case studies on the live site (js/data.js at the repo root).
+  // Headlines here are Claude's wording from that copy: Bruno to review.
+  {
+    slug: 'smartify',
+    line: 'Redesigning a museum app from scratch',
+    client: 'Smartify',
+    mark: 'SM',
+    tags: ['UX/UI', 'Mobile'],
+    media: { kind: 'image', src: '/images/cards/smartify.webp', position: 'center top', bg: '#f4d06b' },
+    href: '/project.html?project=smartify',
+  },
+  {
+    slug: 'frete-com',
+    line: 'Leading a new visual identity and design system',
+    client: 'Frete.com',
+    mark: 'FR',
+    tags: ['Design systems', 'Web'],
+    media: { kind: 'image', src: '/images/cards/frete.webp' },
+    href: '/project.html?project=frete-com',
+  },
+  {
+    slug: 'jusbrasil',
+    line: 'Making legal information accessible on mobile',
+    client: 'Jusbrasil',
+    mark: 'JB',
+    tags: ['UX research', 'Mobile'],
+    media: { kind: 'image', src: '/images/cards/jusbrasil.webp', position: 'center bottom', bg: '#2680d9', fit: 'contain' },
+    href: '/project.html?project=jusbrasil',
   },
   {
     slug: 'buzzfeed-campaign',

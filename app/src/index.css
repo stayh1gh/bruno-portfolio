@@ -100,3 +100,9 @@ html.custom-cursor,
 html.custom-cursor * {
   cursor: none !important;
 }
+
+/* Featured Work carousel: the bar of the project in front fills while it is on show. */
+@keyframes fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
