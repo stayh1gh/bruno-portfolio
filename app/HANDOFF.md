@@ -12,7 +12,8 @@ Everything is committed and pushed. Never merge to `main` without Bruno.
 | Snapshot: before the astronaut ("Option A") | branch `claude/portfolio-option-a` (`a086d89`) |
 | Snapshot: first astronaut version ("Option B") | branch `claude/portfolio-option-b` (`12455aa`) |
 | Snapshot: illustrated astronaut + astronaut avatar + simple timeline ("Option C") | branch `claude/portfolio-option-c` (`629275a`) |
-| Snapshot: dot astronaut on a grainy background ("Option D", current) | branch `claude/portfolio-option-d` |
+| Snapshot: dot astronaut on a grainy background ("Option D") | branch `claude/portfolio-option-d` |
+| Snapshot: dot astronaut + dot space, cold palette, statement section, drifting Featured Work row ("Option E", current) | branch `claude/portfolio-option-e` |
 | App | `app/` (React 19 + Vite + Tailwind v4 + Motion + Lenis + three.js) |
 | Design | Figma "Bruno — Portfolio 2026" (`Pzut3K1Rp04QZwguSdJLUK`), Direction B, cards at node `9:297` |
 | Local worktree (Bruno's Mac) | `personal/portfolio-worktrees/motion-redesign`; the root portfolio checkout is on another branch with uncommitted work, don't touch it |
