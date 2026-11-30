@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
+import { motion, useInView, useReducedMotion } from 'motion/react'
 import { FEATURED, type Media, type Project } from '@/data'
 import { cn } from '@/lib/utils'
-import { Button } from './ui/button'
-import { TextRoll } from './fx/text-roll'
-import { ArrowSwap } from './fx/arrow-swap'
 import { ChompVisual } from './chomp-visual'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -13,15 +10,18 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const DWELL_MS = 5200
 
 /**
- * Featured work as a carousel in space. One project floats in the centre; the next one hangs
- * to the right, small, dim and far behind. Every few seconds the centre one drifts off to the
- * left into the distance while the next one glides forward to take its place, and a new one
- * appears far away. Everything floats gently. Scrolling does not drive it.
+ * Featured work as a carousel in space. One big project floats in the centre; the next one hangs
+ * to the right and the previous one to the left, both small, dim and far away. Every few seconds
+ * the centre one drifts off to the left and the next one glides forward to take its place.
+ * Everything floats gently. Scrolling does not drive it.
  *
- * It waits while the pointer is over the centre project or its text, while the section is off
- * screen and while the tab is hidden. The bars under the text show the time left and jump to a
- * project when clicked; clicking the far project brings it forward. With reduced motion nothing
- * moves on its own: the bars are the only way to change project.
+ * There is no text beside the projects: each image is meant to carry its own title (Bruno is
+ * making those). Hovering the centre project shows "View project". Clicking a far project brings
+ * it to the front.
+ *
+ * It waits while the pointer is over the centre project, while the section is off screen and
+ * while the tab is hidden. With reduced motion nothing moves on its own: clicking the far
+ * projects is the way to change.
  */
 export function Work() {
   const reduce = !!useReducedMotion()
@@ -39,11 +39,8 @@ export function Work() {
     return () => window.clearTimeout(t)
   }, [running, active, n])
 
-  const project = FEATURED[active]
-  const hold = { onPointerEnter: () => setHover(true), onPointerLeave: () => setHover(false) }
-
   return (
-    <section id="work" ref={sectionRef} aria-label="Featured work" className="relative mx-auto w-full max-w-[2200px] scroll-mt-16 overflow-x-clip px-5 pt-24 md:px-8 md:pt-40 xl:px-24">
+    <section id="work" ref={sectionRef} aria-label="Featured work" className="relative mx-auto w-full max-w-[2200px] scroll-mt-16 overflow-x-clip px-5 pb-28 pt-24 md:px-8 md:pt-40 lg:pb-6 xl:px-24">
       <div className="flex justify-center">
         <motion.h2
           initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
@@ -58,71 +55,16 @@ export function Work() {
       </div>
 
       {/* The stage is the centre project's box; every project is placed relative to it. */}
-      <div className="relative mx-auto mt-24 aspect-[16/10] w-[78%] max-w-[30rem] md:mt-24 lg:mt-20 lg:w-[min(46vw,44rem,calc((100svh-27rem)*1.6))] lg:max-w-none">
+      <div className="relative mx-auto mt-24 aspect-[16/10] w-[84%] max-w-[32rem] lg:mt-20 lg:w-[min(56vw,60rem,calc((100svh-17rem)*1.6))] lg:max-w-none">
         {FEATURED.map((p, i) => (
-          <CarouselCard key={p.slug} project={p} place={placeOf(i, active, n)} wide={wide} index={i} reduce={reduce} onNext={() => setActive(i)} hold={hold} />
-        ))}
-      </div>
-
-      <div {...hold} className="mx-auto mt-10 flex min-h-[11.5rem] max-w-[40rem] flex-col items-center text-center lg:mt-12">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={project.slug}
-            initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -8, filter: 'blur(6px)' }}
-            transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
-            className="flex flex-col items-center"
-          >
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle">
-              {pad(active + 1)} / {pad(n)}
-            </p>
-            <h3 className="mt-3 text-[26px] font-medium leading-[1.2] tracking-[-0.025em] text-white [text-wrap:balance] lg:text-[32px]">{project.line}</h3>
-            <p className="mt-2.5 text-[15px] text-muted">
-              {project.client} <span className="text-subtle">·</span> {project.tags.join(', ')}
-            </p>
-            {project.href ? (
-              <Button asChild variant="outline" size="sm" className="mt-5">
-                <a href={project.href}>
-                  <TextRoll>View project</TextRoll>
-                  <ArrowSwap />
-                </a>
-              </Button>
-            ) : (
-              <p className="mt-5 flex h-8 items-center text-[13px] text-subtle">Case study coming soon</p>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {/* Time left on the project in front, and a way to jump. */}
-      <div role="tablist" aria-label="Choose a project" className="mt-6 flex justify-center gap-1.5">
-        {FEATURED.map((p, i) => (
-          <button
-            key={p.slug}
-            role="tab"
-            aria-selected={i === active}
-            aria-label={`${p.client}: ${p.line}`}
-            onClick={() => setActive(i)}
-            className="group/bar flex h-6 w-8 items-center outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60"
-          >
-            <span className="relative block h-[2px] w-full overflow-hidden rounded-full bg-line transition-colors duration-300 group-hover/bar:bg-fg/30">
-              {i === active && (
-                <span
-                  key={`${active}-${running}`}
-                  className="absolute inset-0 origin-left bg-fg"
-                  style={running ? { animation: `fill ${DWELL_MS}ms linear forwards` } : undefined}
-                />
-              )}
-            </span>
-          </button>
+          <CarouselCard key={p.slug} project={p} place={placeOf(i, active, n)} wide={wide} index={i} reduce={reduce} onPick={() => setActive(i)} onHover={setHover} />
         ))}
       </div>
     </section>
   )
 }
 
-/** Desktop layout or not (the far project sits elsewhere on narrow screens). */
+/** Desktop layout or not (the far projects sit elsewhere on narrow screens). */
 function useWide() {
   const [wide, setWide] = useState(true)
   useEffect(() => {
@@ -135,34 +77,36 @@ function useWide() {
   return wide
 }
 
-type Place = 'front' | 'next' | 'gone' | 'waiting'
+type Place = 'front' | 'next' | 'prev' | 'gone' | 'waiting'
 
 function placeOf(i: number, active: number, n: number): Place {
   const d = (i - active + n) % n
-  return d === 0 ? 'front' : d === 1 ? 'next' : d === n - 1 ? 'gone' : 'waiting'
+  if (d === 0) return 'front'
+  if (d === 1) return 'next'
+  if (d === n - 1) return 'prev'
+  return d === n - 2 ? 'gone' : 'waiting'
 }
 
 /**
- * Where a project hangs, relative to the centre box (x and y in % of the box). "next" is far
- * behind to the right; "gone" has drifted off to the left; "waiting" is out of sight, further
- * right and deeper, so it can fade in as it becomes "next".
+ * Where a project hangs, relative to the centre box (x and y in % of the box). No rotation:
+ * distance is only size, dimness and a little blur. "next" is far off to the right, "prev" far
+ * off to the left and still visible. "waiting" (right) and "gone" (left) are out of sight a
+ * little further out, so projects fade in and out at the edges instead of popping.
  */
 function target(place: Place, wide: boolean) {
+  const far = { scale: 0.22, opacity: 0.8, filter: 'blur(1.5px) brightness(0.8)' }
+  const hidden = { scale: 0.1, opacity: 0, filter: 'blur(6px) brightness(0.5)' }
   switch (place) {
     case 'front':
-      return { x: '0%', y: '0%', scale: 1, rotateY: 0, opacity: 1, filter: 'blur(0px) brightness(1)' }
+      return { x: '0%', y: '0%', scale: 1, opacity: 1, filter: 'blur(0px) brightness(1)' }
     case 'next':
-      return wide
-        ? { x: '74%', y: '-20%', scale: 0.36, rotateY: -24, opacity: 0.8, filter: 'blur(1.5px) brightness(0.8)' }
-        : { x: '46%', y: '-62%', scale: 0.34, rotateY: -20, opacity: 0.8, filter: 'blur(1px) brightness(0.8)' }
+      return wide ? { x: '67%', y: '-16%', ...far } : { x: '40%', y: '-66%', ...far, scale: 0.26 }
+    case 'prev':
+      return wide ? { x: '-67%', y: '14%', ...far } : { x: '-40%', y: '66%', ...far, scale: 0.26 }
     case 'gone':
-      return wide
-        ? { x: '-92%', y: '10%', scale: 0.3, rotateY: 28, opacity: 0, filter: 'blur(6px) brightness(0.5)' }
-        : { x: '-70%', y: '-30%', scale: 0.3, rotateY: 24, opacity: 0, filter: 'blur(6px) brightness(0.5)' }
+      return wide ? { x: '-96%', y: '26%', ...hidden } : { x: '-70%', y: '90%', ...hidden }
     default:
-      return wide
-        ? { x: '118%', y: '-38%', scale: 0.14, rotateY: -30, opacity: 0, filter: 'blur(8px) brightness(0.5)' }
-        : { x: '80%', y: '-90%', scale: 0.14, rotateY: -26, opacity: 0, filter: 'blur(8px) brightness(0.5)' }
+      return wide ? { x: '96%', y: '-28%', ...hidden } : { x: '70%', y: '-90%', ...hidden }
   }
 }
 
@@ -172,31 +116,28 @@ function CarouselCard({
   wide,
   index,
   reduce,
-  onNext,
-  hold,
+  onPick,
+  onHover,
 }: {
   project: Project
   place: Place
   wide: boolean
   index: number
   reduce: boolean
-  onNext: () => void
-  hold: { onPointerEnter: () => void; onPointerLeave: () => void }
+  onPick: () => void
+  onHover: (on: boolean) => void
 }) {
   const front = place === 'front'
-  const next = place === 'next'
-  const media = (
-    <div className="size-full overflow-hidden border border-line bg-card shadow-[0_30px_80px_-20px_rgb(0_0_0/0.7)]">
-      <CardMedia media={project.media} label={project.client} active={front} />
-    </div>
-  )
+  const far = place === 'next' || place === 'prev'
+  const frame = 'relative size-full overflow-hidden border border-line bg-card shadow-[0_30px_80px_-20px_rgb(0_0_0/0.7)]'
+  const media = <CardMedia media={project.media} label={project.client} active={front} />
   return (
     <motion.div
       initial={false}
       animate={target(place, wide)}
       transition={reduce ? { duration: 0 } : { duration: 1.7, ease: [0.65, 0, 0.2, 1] }}
-      style={{ transformPerspective: 1400, zIndex: front ? 3 : next ? 2 : 1 }}
-      className={cn('absolute inset-0', !front && !next && 'pointer-events-none')}
+      style={{ zIndex: front ? 3 : far ? 2 : 1 }}
+      className={cn('absolute inset-0', !front && !far && 'pointer-events-none')}
       aria-hidden={!front}
     >
       {/* A slow drift, each project on its own rhythm. */}
@@ -205,28 +146,45 @@ function CarouselCard({
         animate={reduce ? undefined : { y: [0, -12, 0], rotate: [0, index % 2 ? -0.7 : 0.7, 0] }}
         transition={{ duration: 7 + (index % 3), repeat: Infinity, ease: 'easeInOut', delay: -index * 1.3 }}
       >
-        {front && project.href ? (
-          <a
-            {...hold}
-            href={project.href}
-            aria-label={`${project.line} — ${project.client}`}
-            data-cursor="view"
-            data-cursor-label="View"
-            className="group/card block size-full outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60"
-          >
+        {front ? (
+          <FrontCard project={project} frame={frame} onHover={onHover}>
             {media}
-          </a>
-        ) : front ? (
-          <div {...hold} data-cursor="view" data-cursor-label="Soon" className="group/card size-full">
-            {media}
-          </div>
+          </FrontCard>
         ) : (
-          <button type="button" tabIndex={next ? 0 : -1} onClick={onNext} aria-label={`Show ${project.client}`} data-cursor="view" data-cursor-label="Next" className="block size-full text-left outline-none">
+          <button type="button" tabIndex={far ? 0 : -1} onClick={onPick} aria-label={`Show ${project.client}`} data-cursor="link" className={cn(frame, 'block text-left outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60')}>
             {media}
           </button>
         )}
       </motion.div>
     </motion.div>
+  )
+}
+
+/** The project in front: a link to its case study, with "View project" appearing on hover. */
+function FrontCard({ project, frame, onHover, children }: { project: Project; frame: string; onHover: (on: boolean) => void; children: React.ReactNode }) {
+  const Wrapper = project.href ? 'a' : 'div'
+  return (
+    <Wrapper
+      {...(project.href ? { href: project.href } : {})}
+      onPointerEnter={() => onHover(true)}
+      onPointerLeave={() => onHover(false)}
+      aria-label={`${project.line} — ${project.client}`}
+      data-cursor="link"
+      className={cn(frame, 'group/card block outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60')}
+    >
+      <h3 className="sr-only">{project.line}</h3>
+      {children}
+      <span aria-hidden className="absolute inset-0 grid place-items-center bg-bg/0 transition-colors duration-500 group-hover/card:bg-bg/35 group-focus-visible/card:bg-bg/35">
+        <span className="flex translate-y-2 items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-[15px] font-medium text-bg opacity-0 shadow-[0_10px_40px_rgb(0_0_0/0.45)] transition-[opacity,translate] duration-500 ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-visible/card:translate-y-0 group-focus-visible/card:opacity-100">
+          {project.href ? 'View project' : 'Coming soon'}
+          {project.href && (
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
+              <path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </span>
+      </span>
+    </Wrapper>
   )
 }
 
