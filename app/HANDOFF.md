@@ -44,9 +44,10 @@ Everything for Option F lives in `src/components/f/`; `src/App.tsx` mounts only 
 components (story, dot-astronaut, statement, dot-transit, dot-space, overlays) are still in the
 tree but unused; the working Option E is the `claude/portfolio-option-e` branch.
 
-**Two flavours, same base** (`f/option.ts`): `/` is **F1 Orbit**, `/?v=2` is **F2 Type**. A small
-"F1 Orbit / F2 Type" switch is on the page for comparing (`OptionSwitch` in `App.tsx`): remove it
-once Bruno picks.
+**Bruno chose F1 Orbit (2026-11-30).** The working branch now has only that flavour: the F2 Type
+flavour (letters reacting to the cursor, carousel) and the on-page switch were removed here and
+live on in the `claude/portfolio-option-f` snapshot (`/?v=2` there). `FitLine` still supports
+`react` (letter weights following the cursor) but nothing uses it.
 
 - **Type**: display face Bricolage Grotesque Variable (`--font-display`, weight 200–800, width
   75–100%) for the big lines; Geist for text. Palette unchanged (cold blue-black `#06080c`, text
@@ -54,22 +55,20 @@ once Bruno picks.
 - **Loader** (`f/loader.tsx`): one dot counting to 100 (about 1.5s, a blink on later visits in the
   tab; waits for the display font). When it finishes, `go` flips in `App.tsx`.
 - **Background** (`f/dot-field.tsx`): fixed canvas of sparse dot stars that burst out of the
-  loader's dot, drift with scroll, and move away from the cursor. F1 adds one dot spiral galaxy in
+  loader's dot, drift with scroll, and move away from the cursor, plus one dot spiral galaxy in
   the hero that leans toward the cursor and fades as the hero scrolls off. No grain, no planet.
 - **Nav** (`f/nav.tsx`): wordmark, About, Work, music button, "Let's talk". No background; it
   slides away on scroll down and returns on scroll up.
 - **1. Hero** (`f/hero.tsx`, copy `HERO` in `data.ts`): full screen. `FitLine` (`f/fit-line.tsx`)
-  sizes a line of type to fill the width exactly. F1: one giant "Bruno Paradas", with the role and
-  a short blurb above it, galaxy over it. F2: two giant condensed lines, "Bruno Paradas" /
-  "Design Engineer", whose letters get heavier near the cursor.
+  sizes a line of type to fill the width exactly: one giant "Bruno Paradas", with the role and
+  a short blurb above it and the galaxy over it.
 - **2. About** (`f/about.tsx`, copy `ABOUT_F` in `data.ts`, **draft copy by Claude**): label column
   on the left, content on the right, hairline rows. Big statement that lights up word by word on
   scroll, a paragraph, "How I work" rows, "Experience" rows from `CAREER`, links to LinkedIn and
   the résumé.
-- **3. Featured work** (`f/projects.tsx`): heading + the six `FEATURED` projects. F1:
-  `f/orbit.tsx`, the projects circle on a tilted ring (near = big and sharp, far = small and dim),
-  the one in front is named underneath; hover pauses and names that one; drag to spin. F2: the
-  drifting carousel from Option E (`Drift` in `work.tsx`).
+- **3. Featured work** (`f/projects.tsx`): heading + the six `FEATURED` projects in
+  `f/orbit.tsx`: the projects circle on a tilted ring (near = big and sharp, far = small and dim),
+  the one in front is named underneath; hover pauses and names that one; drag to spin.
 - **4. Contact** (`f/contact.tsx`): giant "Let's talk" (mailto), email with copy button, LinkedIn,
   résumé, small astronaut avatar.
 
