@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { motion, useInView, useReducedMotion } from 'motion/react'
-import { PROJECTS, type Media, type Project } from '@/data'
+import { FEATURED, type Media, type Project } from '@/data'
 import { Button } from './ui/button'
 import { TextRoll } from './fx/text-roll'
 import { ArrowSwap } from './fx/arrow-swap'
@@ -9,8 +9,8 @@ import { ChompVisual } from './chomp-visual'
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /**
- * Featured work: the projects stacked one under another, each with its image on the left (near
- * the centre) and its text on the right; below `lg` the text sits under the image. Each row
+ * Featured work: the featured projects (`FEATURED`: those with a case study, plus Chomp) stacked
+ * one under another, each with its image on the left (near the centre) and its text on the right; below `lg` the text sits under the image. Each row
  * fades up as it comes into view and its image floats gently, as if weightless.
  *
  * Plain scrolling, nothing pinned: an earlier version that showed one project at a time, carried
@@ -28,12 +28,12 @@ export function Work() {
           className="relative text-[44px] font-medium leading-none tracking-[-0.04em] text-white md:text-[72px]"
         >
           Featured Work
-          <sup className="absolute -right-9 top-0 font-mono text-[11px] font-normal tracking-normal text-muted">({pad(PROJECTS.length)})</sup>
+          <sup className="absolute -right-9 top-0 font-mono text-[11px] font-normal tracking-normal text-muted">({pad(FEATURED.length)})</sup>
         </motion.h2>
       </div>
 
       <ul className="mt-16 flex flex-col gap-20 md:mt-28 lg:gap-32">
-        {PROJECTS.map((p, i) => (
+        {FEATURED.map((p, i) => (
           <ProjectRow key={p.slug} project={p} index={i} />
         ))}
       </ul>
@@ -75,7 +75,7 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
 
       <motion.div {...rise} transition={{ duration: 0.8, delay: 0.1, ease: [0.2, 0.7, 0.2, 1] }} className="w-full max-w-[34rem] lg:w-[22rem] lg:max-w-none">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-subtle">
-          {pad(index + 1)} / {pad(PROJECTS.length)}
+          {pad(index + 1)} / {pad(FEATURED.length)}
         </p>
         <h3 className="mt-3 text-[26px] font-medium leading-[1.2] tracking-[-0.025em] text-white [text-wrap:balance] lg:text-[34px]">{project.line}</h3>
         <dl className="mt-5 text-[14px] lg:mt-7">

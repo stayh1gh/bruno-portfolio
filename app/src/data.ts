@@ -147,6 +147,12 @@ export const PROJECTS: Project[] = [
   },
 ]
 
+/**
+ * What the Featured Work section lists: the projects that have a written case study, plus Chomp.
+ * The rest stay in `PROJECTS` and can come back here once their case studies are written.
+ */
+export const FEATURED = PROJECTS.filter((p) => p.href || p.slug === 'chomp')
+
 /** Work that doesn't get a card: shown in the "Other work" overlay. */
 export const OTHER_WORK = [
   { title: 'Pugs rewards dashboard', src: '/images/other/pugs-rewards.webp' },
