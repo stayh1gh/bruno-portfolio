@@ -6,16 +6,27 @@ import { ChompVisual } from './chomp-visual'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+/** How fast the row drifts, in card widths per second (so it feels the same on any screen). */
+const SPEED = 0.035
+const CARD = 'aspect-[16/10] w-[84vw] max-w-[34rem] sm:w-[62vw] sm:max-w-none lg:w-[48vw] lg:max-w-[62rem]'
+const GAP = 36
+
 /**
- * Featured work as a grid: three across, two rows (six projects), after a reference Bruno shared.
- * Each card is the project's image with a dark fade at the bottom carrying its name and a tag
- * pill. Cards fade up in turn as the grid comes into view, and each one floats gently on its own
- * rhythm, as if weightless. Hovering a card zooms its image a little and shows "View project".
+ * Featured work as a simple carousel: one row of project images, edge to edge, drifting slowly
+ * to the left without stopping. Images only for now (Bruno is designing the card). Each image
+ * also bobs gently, as if weightless.
+ *
+ * There is one copy of each project: a card that has left on the left is moved to the end of the
+ * row while it is out of sight, so the row never runs out and nothing repeats on screen.
+ * The row slows to a stop while the pointer is over it, and picks up again when it leaves.
+ * Hovering a project shows "View project". With reduced motion the row does not move: it becomes
+ * a plain row you scroll sideways.
  */
 export function Work() {
+  const reduce = !!useReducedMotion()
   return (
-    <section id="work" aria-label="Featured work" className="relative mx-auto w-full max-w-[2200px] scroll-mt-16 px-5 pb-24 pt-24 md:px-8 md:pb-40 md:pt-40 xl:px-24">
-      <div className="flex justify-center">
+    <section id="work" aria-label="Featured work" className="relative w-full scroll-mt-16 pb-24 pt-24 md:pb-40 md:pt-40">
+      <div className="flex justify-center px-5">
         <motion.h2
           initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
           whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
@@ -28,58 +39,150 @@ export function Work() {
         </motion.h2>
       </div>
 
-      <ul className="mx-auto mt-14 grid max-w-[1320px] gap-5 sm:grid-cols-2 md:mt-24 md:gap-7 lg:grid-cols-3">
-        {FEATURED.map((p, i) => (
-          <ProjectCard key={p.slug} project={p} index={i} />
-        ))}
-      </ul>
+      <motion.div
+        initial={{ opacity: 0, y: 30, filter: 'blur(8px)' }}
+        whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1] }}
+        className="mt-12 md:mt-20"
+      >
+        {reduce ? (
+          <ul className="flex gap-9 overflow-x-auto px-5 py-8 md:px-8">
+            {FEATURED.map((p, i) => (
+              <li key={p.slug} className={cn(CARD, 'shrink-0')}>
+                <ProjectImage project={p} index={i} float={false} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Drift />
+        )}
+      </motion.div>
     </section>
   )
 }
 
-function ProjectCard({ project, index }: { project: Project; index: number }) {
-  const reduce = useReducedMotion()
+/** The moving row. Each card is placed by hand every frame, wrapping to the end once it is off screen. */
+function Drift() {
+  const rowRef = useRef<HTMLUListElement>(null)
+  const cardRefs = useRef<(HTMLLIElement | null)[]>([])
+  const hover = useRef(false)
+
+  useEffect(() => {
+    const row = rowRef.current
+    if (!row) return
+    const n = FEATURED.length
+    let step = 0 // one card plus the gap
+    const measure = () => {
+      step = (cardRefs.current[0]?.offsetWidth ?? 0) + GAP
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(row)
+
+    let raf = 0
+    let running = false
+    let last = performance.now()
+    let travelled = 0 // in card steps
+    let speed = SPEED
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      // Ease to a stop under the pointer, and back up to speed after.
+      speed += ((hover.current ? 0 : SPEED) - speed) * (1 - Math.pow(0.02, dt))
+      travelled = (travelled + speed * dt) % n
+      for (let i = 0; i < n; i++) {
+        const el = cardRefs.current[i]
+        if (!el) continue
+        // From one step off the left edge (hidden) up to the end of the row.
+        const slot = (((i - travelled + 1) % n) + n) % n
+        el.style.transform = `translate3d(${(slot - 1) * step + GAP}px, 0, 0)`
+      }
+      raf = requestAnimationFrame(frame)
+    }
+    const start = () => {
+      if (running) return
+      running = true
+      last = performance.now()
+      raf = requestAnimationFrame(frame)
+    }
+    const stop = () => {
+      running = false
+      cancelAnimationFrame(raf)
+    }
+    let seen = false
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting
+      if (seen && !document.hidden) start()
+      else stop()
+    })
+    io.observe(row)
+    const onVis = () => (document.hidden || !seen ? stop() : start())
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      stop()
+      io.disconnect()
+      ro.disconnect()
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [])
+
+  return (
+    <ul
+      ref={rowRef}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') hover.current = true
+      }}
+      onPointerLeave={() => (hover.current = false)}
+      className="relative overflow-hidden py-8"
+    >
+      {/* Keeps the row as tall as a card (the cards themselves are positioned by hand). */}
+      <li aria-hidden className={cn(CARD, 'invisible')} />
+      {FEATURED.map((p, i) => (
+        <li
+          key={p.slug}
+          ref={(el) => {
+            cardRefs.current[i] = el
+          }}
+          className={cn(CARD, 'absolute left-0 top-8 will-change-transform')}
+          style={{ transform: 'translate3d(-200vw, 0, 0)' }}
+        >
+          <ProjectImage project={p} index={i} float />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** One project: just its image, linking to the case study, with "View project" on hover. */
+function ProjectImage({ project, index, float }: { project: Project; index: number; float: boolean }) {
   const Wrapper = project.href ? 'a' : 'div'
   return (
-    <motion.li
-      initial={{ opacity: 0, y: 36, filter: 'blur(8px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.8, delay: (index % 3) * 0.08, ease: [0.2, 0.7, 0.2, 1] }}
+    <motion.div
+      className="size-full"
+      // Weightless: a slow rise and fall with a slight tilt, each project on its own rhythm.
+      animate={float ? { y: [0, -12, 0], rotate: [0, index % 2 ? -0.8 : 0.8, 0] } : undefined}
+      transition={{ duration: 6.5 + (index % 3) * 1.1, repeat: Infinity, ease: 'easeInOut', delay: -index * 1.7 }}
     >
-      {/* A slow drift, each card on its own rhythm. */}
-      <motion.div
-        animate={reduce ? undefined : { y: [0, -9, 0], rotate: [0, index % 2 ? -0.5 : 0.5, 0] }}
-        transition={{ duration: 6.5 + (index % 3) * 1.1, repeat: Infinity, ease: 'easeInOut', delay: -index * 1.7 }}
+      <Wrapper
+        {...(project.href ? { href: project.href } : {})}
+        aria-label={`${project.client}: ${project.line}`}
+        data-cursor="link"
+        className="group/card relative block size-full overflow-hidden border border-line bg-card outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60"
       >
-        <Wrapper
-          {...(project.href ? { href: project.href } : {})}
-          aria-label={`${project.client}: ${project.line}`}
-          data-cursor="link"
-          className="group/card relative block aspect-[3/2] overflow-hidden border border-line bg-card shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7)] outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60"
-        >
-          <CardMedia media={project.media} label={project.client} active />
-          {/* Dark fade so the name reads on any image. */}
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black via-black/75 to-transparent" />
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 p-5 md:p-6">
-            <span className="text-[22px] font-semibold leading-none tracking-[-0.02em] text-white md:text-[24px]">{project.client}</span>
-            <span className="rounded-full bg-fg px-2.5 py-[3px] text-[12px] font-semibold leading-tight text-bg">{project.tags[0]}</span>
-          </span>
-          {/* On hover: where a click goes. */}
-          <span
-            aria-hidden
-            className="pointer-events-none absolute right-4 top-4 flex translate-y-1 items-center gap-1.5 rounded-full bg-fg px-3.5 py-2 text-[13px] font-medium text-bg opacity-0 shadow-[0_10px_30px_rgb(0_0_0/0.45)] transition-[opacity,translate] duration-500 ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-visible/card:translate-y-0 group-focus-visible/card:opacity-100"
-          >
+        <CardMedia media={project.media} label={project.client} active />
+        <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center bg-bg/0 transition-colors duration-500 group-hover/card:bg-bg/30 group-focus-visible/card:bg-bg/30">
+          <span className="flex translate-y-2 items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-[15px] font-medium text-bg opacity-0 shadow-[0_10px_40px_rgb(0_0_0/0.45)] transition-[opacity,translate] duration-500 ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-visible/card:translate-y-0 group-focus-visible/card:opacity-100">
             {project.href ? 'View project' : 'Coming soon'}
             {project.href && (
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
                 <path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             )}
           </span>
-        </Wrapper>
-      </motion.div>
-    </motion.li>
+        </span>
+      </Wrapper>
+    </motion.div>
   )
 }
 
