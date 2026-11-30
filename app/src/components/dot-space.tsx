@@ -11,7 +11,7 @@ import { DOT_BLENDING, DOT_COLOR, DOT_FRAGMENT, seeded } from './dots'
  *
  * - Scrolling moves it slowly (parallax), except while the Featured Work stage is pinned: there
  *   it holds still, so only that section's dots move. The stars wrap around, so they never run out and
- *   continue behind every section. The galaxy (upper left) and the planet (upper right) belong
+ *   continue behind every section. The galaxy (upper left, partly off the edge of the screen) and the planet (upper right) belong
  *   to the intro and drift up out of view with it.
  * - The galaxy turns slowly; the planet spins and is lit from the upper left like the astronaut,
  *   so it shows a bright limb and a dark side; the stars twinkle.
@@ -90,11 +90,11 @@ type Spot = { x: number; y: number; r: number }
 function place(vw: number, vh: number): { galaxy: Spot; planet: Spot } {
   if (vw >= 1024)
     return {
-      galaxy: { x: vw * 0.17, y: vh * 0.22, r: Math.min(vw * 0.12, vh * 0.19) },
+      galaxy: { x: vw * 0.05, y: vh * 0.22, r: Math.min(vw * 0.12, vh * 0.19) },
       planet: { x: vw * 0.9, y: vh * 0.165, r: vh * 0.034 },
     }
   return {
-    galaxy: { x: vw * 0.24, y: vh * 0.17, r: Math.min(vw * 0.25, vh * 0.15) },
+    galaxy: { x: vw * 0.08, y: vh * 0.17, r: Math.min(vw * 0.25, vh * 0.15) },
     planet: { x: vw * 0.84, y: vh * 0.24, r: vh * 0.016 },
   }
 }
