@@ -115,7 +115,7 @@ function build(vw: number, vh: number) {
   const wrap = vh * 1.3
 
   // Stars: sparse, most of them faint; a few bigger ones.
-  const stars = Math.round((vw * wrap) / 2300)
+  const stars = Math.round((vw * wrap) / 3800)
   for (let i = 0; i < stars; i++) {
     const big = rand() < 0.1
     add(STAR, rand() * vw * 1.06 - vw * 0.03, rand() * wrap, 0, 0, rand(), big ? 0.7 + rand() * 0.3 : 0.2 + rand() * 0.35, big ? 1.2 + rand() * 0.7 : small())
