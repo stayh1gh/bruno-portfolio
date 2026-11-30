@@ -40,7 +40,7 @@ export function Work() {
   }, [running, active, n])
 
   return (
-    <section id="work" ref={sectionRef} aria-label="Featured work" className="relative mx-auto w-full max-w-[2200px] scroll-mt-16 overflow-x-clip px-5 pb-28 pt-24 md:px-8 md:pt-40 lg:pb-6 xl:px-24">
+    <section id="work" ref={sectionRef} aria-label="Featured work" className="relative mx-auto w-full max-w-[2200px] scroll-mt-16 overflow-x-clip px-5 pb-6 pt-24 md:px-8 md:pt-40 xl:px-24">
       <div className="flex justify-center">
         <motion.h2
           initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
@@ -55,7 +55,7 @@ export function Work() {
       </div>
 
       {/* The stage is the centre project's box; every project is placed relative to it. */}
-      <div className="relative mx-auto mt-24 aspect-[16/10] w-[84%] max-w-[32rem] lg:mt-20 lg:w-[min(56vw,60rem,calc((100svh-17rem)*1.6))] lg:max-w-none">
+      <div className="relative mx-auto mt-24 aspect-[16/10] w-[84%] max-w-[32rem] lg:mt-20 lg:w-[min(52vw,58rem,calc((100svh-17rem)*1.6))] lg:max-w-none">
         {FEATURED.map((p, i) => (
           <CarouselCard key={p.slug} project={p} place={placeOf(i, active, n)} wide={wide} index={i} reduce={reduce} onPick={() => setActive(i)} onHover={setHover} />
         ))}
@@ -89,24 +89,25 @@ function placeOf(i: number, active: number, n: number): Place {
 
 /**
  * Where a project hangs, relative to the centre box (x and y in % of the box). No rotation:
- * distance is only size, dimness and a little blur. "next" is far off to the right, "prev" far
- * off to the left and still visible. "waiting" (right) and "gone" (left) are out of sight a
+ * distance is only size, dimness and a little blur. "next" is far off to the right and "prev" far
+ * off to the left, level with each other and with a wide gap to the centre image. "waiting" (right) and "gone" (left) are out of sight a
  * little further out, so projects fade in and out at the edges instead of popping.
  */
 function target(place: Place, wide: boolean) {
-  const far = { scale: 0.22, opacity: 0.8, filter: 'blur(1.5px) brightness(0.8)' }
-  const hidden = { scale: 0.1, opacity: 0, filter: 'blur(6px) brightness(0.5)' }
+  const far = { scale: 0.18, opacity: 0.72, filter: 'blur(2px) brightness(0.7)' }
+  const hidden = { scale: 0.08, opacity: 0, filter: 'blur(6px) brightness(0.5)' }
   switch (place) {
     case 'front':
       return { x: '0%', y: '0%', scale: 1, opacity: 1, filter: 'blur(0px) brightness(1)' }
+    // Next and previous sit level with each other, well clear of the centre image.
     case 'next':
-      return wide ? { x: '67%', y: '-16%', ...far } : { x: '40%', y: '-66%', ...far, scale: 0.26 }
+      return wide ? { x: '80%', y: '0%', ...far } : { x: '36%', y: '-68%', ...far, scale: 0.22 }
     case 'prev':
-      return wide ? { x: '-67%', y: '14%', ...far } : { x: '-40%', y: '66%', ...far, scale: 0.26 }
+      return wide ? { x: '-80%', y: '0%', ...far } : { x: '-36%', y: '-68%', ...far, scale: 0.22 }
     case 'gone':
-      return wide ? { x: '-96%', y: '26%', ...hidden } : { x: '-70%', y: '90%', ...hidden }
+      return wide ? { x: '-104%', y: '0%', ...hidden } : { x: '-70%', y: '-68%', ...hidden }
     default:
-      return wide ? { x: '96%', y: '-28%', ...hidden } : { x: '70%', y: '-90%', ...hidden }
+      return wide ? { x: '104%', y: '0%', ...hidden } : { x: '70%', y: '-68%', ...hidden }
   }
 }
 
