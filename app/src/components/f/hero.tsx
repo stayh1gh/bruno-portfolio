@@ -8,9 +8,9 @@ const HOLD_MS = 3400 // how long each phrase stays
 
 /**
  * First screen: it takes the whole viewport. At the bottom, one large line in Lexend Deca that
- * changes, softly, between "bruno paradas", "design engineer" and "product designer": the whole
- * phrase fades out, then the next fades in. One size for all (the longest fills the width), so
- * nothing jumps.
+ * changes between "bruno paradas", "design engineer" and "product designer" with a roll: the phrase
+ * in view is pushed up and out while the next rolls up from below, all letters together. One size
+ * for all (the longest fills the width), so nothing jumps.
  * A short line about the work sits above it (Bruno's Figma, node 153:1994).
  * Reduced motion: just the name.
  */
@@ -70,15 +70,21 @@ export function Hero({ go }: { go: boolean }) {
         <span aria-hidden className="pointer-events-none absolute left-0 top-0 size-0 overflow-hidden">
           <span ref={probe} className="invisible block w-max whitespace-nowrap text-[200px]" />
         </span>
-        <motion.span aria-hidden {...rise(0.15)} className="relative block whitespace-nowrap leading-[0.95]" style={{ fontSize: size || undefined, height: '0.95em' }}>
-          {/* The whole phrase fades out, then the next one fades in, all letters at once. */}
-          <AnimatePresence initial={false} mode="wait">
+        {/* A clipped window, tall enough for descenders: the phrase in view is pushed up and out
+            while the next one rolls up from below into its place, all letters together. */}
+        <motion.span
+          aria-hidden
+          {...rise(0.15)}
+          className="relative block overflow-hidden whitespace-nowrap leading-[1.12]"
+          style={{ fontSize: size || undefined, height: '1.12em' }}
+        >
+          <AnimatePresence initial={false}>
             <motion.span
               key={phrase}
-              className="absolute inset-x-0 bottom-0 block"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { duration: 0.9, ease: 'easeInOut' } }}
-              exit={{ opacity: 0, transition: { duration: 0.6, ease: 'easeInOut' } }}
+              className="absolute inset-x-0 top-0 block"
+              initial={{ y: '100%' }}
+              animate={{ y: '0%', transition: { duration: 0.85, ease: [0.76, 0, 0.24, 1] } }}
+              exit={{ y: '-100%', transition: { duration: 0.85, ease: [0.76, 0, 0.24, 1] } }}
             >
               {phrase}
             </motion.span>
