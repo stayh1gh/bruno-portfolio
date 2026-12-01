@@ -113,3 +113,10 @@ html.custom-cursor * {
   50.01%, 100% { opacity: 0; }
 }
 
+
+/* Carousel (work.tsx Drift): pointing at a project dims the others, so the one under the
+   pointer is the only one lit. Mouse/trackpad only; not while the row is being dragged. */
+.drift-row > li { transition: filter 0.5s cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) {
+  .drift-row:not([data-dragging]):has(> li:hover) > li:not(:hover) { filter: brightness(0.38) saturate(0.7); }
+}

@@ -5,7 +5,7 @@ import { CardMedia } from '../work'
 /**
  * A featured project in the carousel (Bruno's Figma, node 153:1994): a thin-bordered card with
  * rounded corners, the cover inside it, and a caption row under it with the project's line and
- * year. It floats gently. Hovering darkens the cover and shows "View project".
+ * year. It floats gently. Hovering shows "View project"; the carousel dims the other cards (index.css, .drift-row).
  */
 export const CARD_F = 'w-[84vw] max-w-[26rem] sm:w-[62vw] sm:max-w-none lg:w-[57vw] lg:max-w-[64rem]'
 
@@ -25,7 +25,7 @@ export function ProjectCardF({ project, index }: { project: Project; index: numb
       >
         <div className="relative aspect-[786/484] overflow-hidden rounded-xl bg-card">
           <CardMedia media={project.media} label={project.client} active />
-          <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center bg-bg/0 transition-colors duration-500 group-hover/card:bg-bg/30 group-focus-visible/card:bg-bg/30">
+          <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
             <span className="flex translate-y-2 items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-[15px] font-medium text-bg opacity-0 shadow-[0_10px_40px_rgb(0_0_0/0.45)] transition-[opacity,translate] duration-500 ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-visible/card:translate-y-0 group-focus-visible/card:opacity-100">
               {project.href ? 'View project' : 'Coming soon'}
               {project.href && (

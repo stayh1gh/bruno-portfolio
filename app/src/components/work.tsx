@@ -215,7 +215,7 @@ export function Drift({
         if (e.pointerType === 'mouse') hover.current = true
       }}
       onPointerLeave={() => (hover.current = false)}
-      className="relative cursor-grab touch-pan-y select-none overflow-hidden py-8 data-[dragging]:cursor-grabbing"
+      className="drift-row relative cursor-grab touch-pan-y select-none overflow-hidden py-8 data-[dragging]:cursor-grabbing"
     >
       {/* Keeps the row as tall as a card (the cards themselves are positioned by hand). */}
       <li aria-hidden className={cn(cardClass, 'invisible')}>

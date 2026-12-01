@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { onSoundChange, setSoundEnabled, soundEnabled } from '@/lib/sound-pref'
 import { setupMusic, unlockMusic } from '@/lib/music'
+import { setupHoverSound } from '@/lib/hover-sound'
 
 /**
  * Icon button for the background music: in the corner by default, or `inline` inside a bar. Browsers only play audio after a click or
@@ -12,6 +13,7 @@ export function SoundToggle({ inline = false }: { inline?: boolean }) {
   const [on, setOn] = useState(soundEnabled)
   useEffect(() => onSoundChange(setOn), [])
   useEffect(setupMusic, [])
+  useEffect(setupHoverSound, [])
   useEffect(() => {
     const unlock = () => unlockMusic()
     window.addEventListener('pointerdown', unlock, { once: true })
