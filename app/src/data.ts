@@ -22,7 +22,7 @@ export const STORY: StorySeg[] = [
 export const HERO = {
   name: 'Bruno Paradas',
   /** The one large line of the first screen cycles through these, starting with the name. */
-  lines: ['bruno paradas', 'design engineer', 'product designer'],
+  lines: ['bruno paradas', 'design engineer', 'product designer', 'design systems'],
   /** Bold parts (`b`) are the keywords, like the reference's Montserrat body. */
   blurb: [
     { t: '8+ years of experience creating ' },

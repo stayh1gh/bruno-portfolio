@@ -17,7 +17,7 @@ const phraseV = {
 
 /**
  * First screen: it takes the whole viewport. At the bottom, one large line in Lexend Deca that
- * changes between "bruno paradas", "design engineer" and "product designer" with a slow crossfade
+ * changes between "bruno paradas", "design engineer", "product designer" and "design systems" with a slow crossfade
  * (one phrase out, then the next in, with a slight drift). One size
  * for all (the longest fills the width), so nothing jumps.
  * A short line about the work sits above it (Bruno's Figma, node 153:1994).
