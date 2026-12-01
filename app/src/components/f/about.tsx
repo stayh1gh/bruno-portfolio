@@ -8,19 +8,20 @@ import { TextRoll } from '../fx/text-roll'
 import { EXPO, GUTTER } from './option'
 
 /**
- * Third section: what I care about and how I work. First a large statement in the display face,
+ * Third section: what I care about and how I work. Everything fades up into place on first view,
+ * one after another. First a large statement in the display face,
  * centred, whose words fill from dim to white in reading order as it scrolls through the screen
- * (after Orvante Agency's manifesto on MotionSites); then a smaller paragraph with a phrase stepping
- * back in grey, and a small "Get in touch" button. Copy: `ABOUT_F` (first entry = statement,
+ * (after Orvante Agency's manifesto on MotionSites); then a smaller white paragraph over two
+ * lines, and a small "Get in touch" button. Copy: `ABOUT_F` (first entry = statement,
  * second = paragraph).
  */
 export function AboutF() {
   const reduce = useReducedMotion()
   const rise = (delay: number) => ({
-    initial: { opacity: 0, y: 18, filter: 'blur(6px)' },
-    whileInView: { opacity: 1, y: 0, filter: 'blur(0px)' },
+    initial: { opacity: 0, y: 28 },
+    whileInView: { opacity: 1, y: 0 },
     viewport: { once: true, margin: '-12% 0px' },
-    transition: { duration: 0.9, delay, ease: EXPO },
+    transition: { duration: 1.2, delay, ease: EXPO },
   })
 
   // The statement fills while it travels from low on the screen to a bit above the middle.
@@ -37,7 +38,8 @@ export function AboutF() {
 
   return (
     <section id="about" aria-label="About" className={cn('flex scroll-mt-10 flex-col items-center pb-[16vh] pt-[26vh] text-center', GUTTER)}>
-      <p
+      <motion.p
+        {...rise(0)}
         ref={statementRef}
         className="max-w-[74rem] font-display text-[clamp(1.6rem,2.9vw,3rem)] font-normal leading-[1.25] tracking-[-0.03em] text-fg [text-wrap:balance]"
       >
@@ -49,16 +51,16 @@ export function AboutF() {
             </Word>
           </span>
         ))}
-      </p>
+      </motion.p>
 
       <motion.p
-        {...rise(0)}
+        {...rise(0.15)}
         className="mt-[max(3.5rem,8vh)] max-w-[48rem] text-[17px] font-medium leading-[1.55] tracking-[-0.01em] text-fg md:text-[20px] [text-wrap:balance]"
       >
         {paragraph.map((seg) => seg.t).join('')}
       </motion.p>
 
-      <motion.div {...rise(0.12)} className="mt-8 flex justify-center">
+      <motion.div {...rise(0.3)} className="mt-8 flex justify-center">
         <Button asChild variant="outline" size="sm">
           <a href={`mailto:${CONTACT_EMAIL}`}>
             <TextRoll>Get in touch</TextRoll>
