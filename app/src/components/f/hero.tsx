@@ -8,9 +8,9 @@ const HOLD_MS = 3400 // how long each phrase stays
 
 /**
  * First screen: it takes the whole viewport. At the bottom, one large line in Lexend Deca that
- * changes, softly, between "bruno paradas", "design engineer" and "product designer": the old
- * phrase's letters blur and drift up out while the new one's blur in from just below, staggered
- * letter by letter. One size for all (the longest fills the width), so nothing jumps.
+ * changes, softly, between "bruno paradas", "design engineer" and "product designer": the whole
+ * phrase fades out, then the next fades in. One size for all (the longest fills the width), so
+ * nothing jumps.
  * A short line about the work sits above it (Bruno's Figma, node 153:1994).
  * Reduced motion: just the name.
  */
@@ -71,20 +71,16 @@ export function Hero({ go }: { go: boolean }) {
           <span ref={probe} className="invisible block w-max whitespace-nowrap text-[200px]" />
         </span>
         <motion.span aria-hidden {...rise(0.15)} className="relative block whitespace-nowrap leading-[0.95]" style={{ fontSize: size || undefined, height: '0.95em' }}>
-          {/* The outgoing phrase stays in place (absolute) while the new one comes in over it. */}
-          <AnimatePresence initial={false}>
-            <motion.span key={phrase} className="absolute inset-x-0 bottom-0 block">
-              {Array.from(phrase).map((ch, i) => (
-                <motion.span
-                  key={i}
-                  className="inline-block"
-                  initial={{ opacity: 0, y: '0.22em', filter: 'blur(12px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.8, delay: 0.25 + i * 0.03, ease: EXPO } }}
-                  exit={{ opacity: 0, y: '-0.16em', filter: 'blur(12px)', transition: { duration: 0.55, delay: i * 0.018, ease: [0.4, 0, 0.6, 1] } }}
-                >
-                  {ch === ' ' ? ' ' : ch}
-                </motion.span>
-              ))}
+          {/* The whole phrase fades out, then the next one fades in, all letters at once. */}
+          <AnimatePresence initial={false} mode="wait">
+            <motion.span
+              key={phrase}
+              className="absolute inset-x-0 bottom-0 block"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.9, ease: 'easeInOut' } }}
+              exit={{ opacity: 0, transition: { duration: 0.6, ease: 'easeInOut' } }}
+            >
+              {phrase}
             </motion.span>
           </AnimatePresence>
         </motion.span>
