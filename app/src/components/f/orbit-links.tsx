@@ -186,7 +186,7 @@ export function OrbitLinks() {
   }, [reduce])
 
   const circle =
-    'grid size-full place-items-center rounded-full text-center font-mono text-[10px] lowercase tracking-[0.02em] outline-none transition-[scale,background-color,color,border-color] duration-300 hover:scale-[1.08] focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-bg md:text-[13px]'
+    'grid size-full place-items-center rounded-full text-center font-mono text-[12px] lowercase tracking-[0.02em] outline-none transition-[scale,background-color,color,border-color] duration-300 hover:scale-[1.08] focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-bg md:text-[16px]'
 
   return (
     <section id="links" aria-label="Links" className={cn('overflow-x-clip pb-[12vh] pt-[14vh]', GUTTER)}>
