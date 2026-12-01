@@ -20,6 +20,9 @@ export function TypeLine({ phrases, go, className }: { phrases: string[]; go: bo
   const [size, setSize] = useState(0)
   const [text, setText] = useState('')
   const [typing, setTyping] = useState(false)
+  const [k, setK] = useState(0) // which phrase is on screen
+  // Everything after the first word is drawn as an outline ("BRUNO PARADAS" → PARADAS outlined).
+  const outlineFrom = phrases[k] ? phrases[k].indexOf(' ') + 1 : 0
 
   // Size: the longest phrase (plus the caret) fills the width.
   useLayoutEffect(() => {
@@ -38,7 +41,8 @@ export function TypeLine({ phrases, go, className }: { phrases: string[]; go: bo
     const ro = new ResizeObserver(fit)
     ro.observe(el)
     const family = getComputedStyle(p).fontFamily
-    document.fonts.load(`400 100px ${family}`, phrases.join(' ')).then(fit).catch(() => {})
+    const weight = getComputedStyle(p).fontWeight
+    document.fonts.load(`${weight} 100px ${family}`, phrases.join(' ')).then(fit).catch(() => {})
     document.fonts.addEventListener('loadingdone', fit)
     return () => {
       ro.disconnect()
@@ -75,6 +79,7 @@ export function TypeLine({ phrases, go, className }: { phrases: string[]; go: bo
         if (n <= 0) {
           dir = 1
           k = (k + 1) % phrases.length
+          setK(k)
           setTyping(false)
           t = window.setTimeout(step, GAP_MS)
         } else t = window.setTimeout(step, DELETE_MS)
@@ -90,8 +95,15 @@ export function TypeLine({ phrases, go, className }: { phrases: string[]; go: bo
       <span aria-hidden className="pointer-events-none absolute left-0 top-0 size-0 overflow-hidden">
         <span ref={probe} className="invisible block w-max whitespace-nowrap text-[200px]" />
       </span>
-      <span aria-hidden className="block whitespace-nowrap leading-[1.04]" style={{ fontSize: size || undefined, minHeight: '1.04em' }}>
-        {text}
+      <span aria-hidden className="block whitespace-nowrap leading-[0.9]" style={{ fontSize: size || undefined, minHeight: '0.9em' }}>
+        {outlineFrom > 0 && text.length > outlineFrom ? (
+          <>
+            {text.slice(0, outlineFrom)}
+            <span className="text-outline">{text.slice(outlineFrom)}</span>
+          </>
+        ) : (
+          text
+        )}
         <span
           className={cn(
             'ml-[0.04em] inline-block h-[0.82em] w-[0.035em] translate-y-[0.1em] rounded-full bg-accent-2 align-baseline',

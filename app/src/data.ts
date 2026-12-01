@@ -22,7 +22,16 @@ export const STORY: StorySeg[] = [
 export const HERO = {
   name: 'Bruno Paradas',
   phrases: ['bruno paradas', 'design engineer', 'product designer'],
-  blurb: '8+ years of experience creating user-centered digital products, AI-native workflows, design systems and web and mobile experiences.',
+  /** Bold parts (`b`) are the keywords, like the reference's Montserrat body. */
+  blurb: [
+    { t: '8+ years of experience creating ' },
+    { t: 'user-centered digital products', b: true },
+    { t: ', ' },
+    { t: 'AI-native workflows', b: true },
+    { t: ', ' },
+    { t: 'design systems', b: true },
+    { t: ' and web and mobile experiences.' },
+  ] as { t: string; b?: boolean }[],
 }
 
 /**

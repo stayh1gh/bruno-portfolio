@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/oswald';
+@import '@fontsource-variable/montserrat';
 @import '@fontsource/instrument-serif/400.css';
 @import '@fontsource/instrument-serif/400-italic.css';
 
@@ -13,6 +15,9 @@
      Deca. Tried before: Bricolage Grotesque Variable (its npm package is still installed), Lexend
      Deca. */
   --font-display: 'tosh-a', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Hero, after MotionSites' "Archviz Studio": Oswald for the giant line, Montserrat for the blurb. */
+  --font-hero: 'Oswald Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-hero-text: 'Montserrat Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-fg: var(--fg);
@@ -110,4 +115,13 @@ html.custom-cursor * {
 @keyframes caret {
   0%, 50% { opacity: 1; }
   50.01%, 100% { opacity: 0; }
+}
+
+/* Outline-only words (hero), like "BUILD WITH LIGHT" in the Archviz Studio reference. */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--fg);
+}
+@media (min-width: 1024px) {
+  .text-outline { -webkit-text-stroke-width: 2px; }
 }
