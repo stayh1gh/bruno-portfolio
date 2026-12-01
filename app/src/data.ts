@@ -21,7 +21,8 @@ export const STORY: StorySeg[] = [
 /** Option F, first screen. The big line types each phrase, deletes it and types the next, in a loop. */
 export const HERO = {
   name: 'Bruno Paradas',
-  phrases: ['bruno paradas', 'design engineer', 'product designer'],
+  /** The two large lines of the first screen. */
+  lines: ['design engineer', 'product designer'],
   /** Bold parts (`b`) are the keywords, like the reference's Montserrat body. */
   blurb: [
     { t: '8+ years of experience creating ' },
