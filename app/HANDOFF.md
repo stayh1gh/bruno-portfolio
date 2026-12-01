@@ -62,9 +62,9 @@ removed here and live on in the `claude/portfolio-option-f` snapshot (`/` there 
   sizes a line of type to fill the width exactly. Two giant condensed lines, "Bruno Paradas" /
   "Design Engineer", whose letters get heavier near the cursor, with a short blurb above them.
 - **2. About** (`f/about.tsx`, copy `ABOUT_F` in `data.ts`, **draft copy by Claude**): label column
-  on the left, content on the right, hairline rows. Big statement that lights up word by word on
-  scroll, a paragraph, "How I work" rows, "Experience" rows from `CAREER`, links to LinkedIn and
-  the résumé.
+  on the left, content on the right. A big statement that lights up word by word on scroll, and
+  one paragraph. The "How I work" and "Experience" rows were removed at Bruno's request
+  (2026-12-01); their content is still in `ABOUT_F.ways` and `CAREER`.
 - **3. Featured work** (`f/projects.tsx`): heading + the six `FEATURED` projects in the
   drifting carousel from Option E (`Drift` in `work.tsx`): images only, "View project" on hover.
 - **4. Contact** (`f/contact.tsx`): giant "Let's talk" (mailto), email with copy button, LinkedIn,

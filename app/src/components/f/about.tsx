@@ -1,18 +1,19 @@
 import { useRef } from 'react'
 import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
-import { ABOUT_F, CAREER, LINKS } from '@/data'
+import { ABOUT_F } from '@/data'
 import { cn } from '@/lib/utils'
 import { EXPO, GUTTER } from './option'
 
 /**
- * Second section: what I like doing and how I work. Organised like a spec sheet (after
- * thiagovitamina.com): a narrow column of labels on the left, the content on the right, hairlines
- * between rows. The opening statement is big (after gustavowascheck.com's about) and lights up
- * word by word as it scrolls through the middle of the screen.
+ * Second section: what I like doing, in two paragraphs. A narrow label column on the left (after
+ * thiagovitamina.com), the content on the right. The opening statement is big (after
+ * gustavowascheck.com's about) and lights up word by word as it scrolls through the middle of the
+ * screen. The "How I work" and "Experience" rows that used to follow were removed at Bruno's
+ * request (2026-12-01); `ABOUT_F.ways` and `CAREER` in data.ts still hold that content.
  */
 export function AboutF() {
   return (
-    <section id="about" aria-label="About" className={cn('scroll-mt-10 pb-[14vh] pt-[20vh]', GUTTER)}>
+    <section id="about" aria-label="About" className={cn('scroll-mt-10 pb-[16vh] pt-[20vh]', GUTTER)}>
       <div className="grid gap-x-12 gap-y-5 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
         <Label>About</Label>
         <div>
@@ -21,40 +22,6 @@ export function AboutF() {
         </div>
       </div>
 
-      <div className="mt-[12vh] grid gap-x-12 gap-y-5 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-        <Label>How I work</Label>
-        <ul className="border-t border-line">
-          {ABOUT_F.ways.map((w) => (
-            <Row key={w.title}>
-              <span className="text-[19px] font-medium tracking-[-0.015em] text-fg md:text-[22px]">{w.title}</span>
-              <span className="text-[16px] leading-[1.5] text-muted md:text-[17px] [text-wrap:pretty]">{w.text}</span>
-            </Row>
-          ))}
-        </ul>
-      </div>
-
-      <div className="mt-[12vh] grid gap-x-12 gap-y-5 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-        <Label>Experience</Label>
-        <div>
-          <ul className="border-t border-line">
-            {CAREER.map((job) => (
-              <Row key={job.company} cols="md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_minmax(0,1fr)]">
-                <span className="text-[15px] tabular-nums text-subtle">{job.period}</span>
-                <span className="text-[19px] font-medium tracking-[-0.015em] text-fg md:text-[22px]">{job.company}</span>
-                <span className="text-[16px] text-muted md:text-[17px]">{job.role}</span>
-              </Row>
-            ))}
-          </ul>
-          <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
-            <a href={LINKS.linkedin} target="_blank" rel="noreferrer" className="text-muted underline decoration-line underline-offset-4 transition-colors duration-300 hover:text-fg hover:decoration-fg/40">
-              Full history on LinkedIn
-            </a>
-            <a href={LINKS.resume} target="_blank" rel="noreferrer" className="text-muted underline decoration-line underline-offset-4 transition-colors duration-300 hover:text-fg hover:decoration-fg/40">
-              Résumé (PDF)
-            </a>
-          </p>
-        </div>
-      </div>
     </section>
   )
 }
@@ -76,25 +43,6 @@ function Reveal({ children, className }: { children: React.ReactNode; className?
     >
       {children}
     </motion.p>
-  )
-}
-
-/** A hairline row. On hover it brightens and a dot slides in from the left. */
-function Row({ children, cols = 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]' }: { children: React.ReactNode; cols?: string }) {
-  return (
-    <motion.li
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-8% 0px' }}
-      transition={{ duration: 0.7, ease: EXPO }}
-      className={cn(
-        'group/row relative grid items-baseline gap-x-8 gap-y-1 border-b border-line py-5 transition-[padding,background-color] duration-500 ease-[cubic-bezier(.16,1,.3,1)] hover:bg-fg/[0.025] hover:pl-6 md:py-6',
-        cols,
-      )}
-    >
-      <span aria-hidden className="absolute left-1.5 top-1/2 size-1.5 -translate-x-3 -translate-y-1/2 rounded-full bg-accent opacity-0 transition-[opacity,translate] duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover/row:translate-x-0 group-hover/row:opacity-100" />
-      {children}
-    </motion.li>
   )
 }
 
