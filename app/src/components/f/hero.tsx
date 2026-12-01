@@ -4,23 +4,21 @@ import { HERO } from '@/data'
 import { cn } from '@/lib/utils'
 import { EXPO, GUTTER } from './option'
 
-const HOLD_MS = 3200 // time between swaps
-const RISE = [0.16, 1, 0.3, 1] as const // strong ease-out: quick start, long settle
-const LEAVE = [0.7, 0, 0.84, 0] as const
+const HOLD_MS = 4200 // time between swaps
+const CALM = [0.33, 0, 0.2, 1] as const // gentle in and out
 
-// Each phrase sits in a clipped window. Its words rise out of the mask one after another
-// (Orvante Agency's "PURE DESIGN" title on MotionSites); on a swap the old phrase slips up and out.
+// One phrase at a time, the whole line together: it fades out, then the next fades in with a slight
+// drift up, slow and quiet like the star field behind it.
 const phraseV = {
-  hidden: {},
-  shown: { transition: { staggerChildren: 0.11, delayChildren: 0.15 } },
-  gone: { y: '-100%', transition: { duration: 0.35, ease: LEAVE } },
+  hidden: { opacity: 0, y: '0.08em' },
+  shown: { opacity: 1, y: '0em', transition: { duration: 1.1, ease: CALM } },
+  gone: { opacity: 0, y: '-0.04em', transition: { duration: 0.6, ease: CALM } },
 }
 
 /**
  * First screen: it takes the whole viewport. At the bottom, one large line in Lexend Deca that
- * changes between "bruno paradas", "design engineer" and "product designer". On load and on every
- * swap the words rise out of a mask, one after another, with a long ease-out; the phrase leaving
- * slips up and out first. One size
+ * changes between "bruno paradas", "design engineer" and "product designer" with a slow crossfade
+ * (one phrase out, then the next in, with a slight drift). One size
  * for all (the longest fills the width), so nothing jumps.
  * A short line about the work sits above it (Bruno's Figma, node 153:1994).
  * Reduced motion: just the name.
@@ -69,10 +67,6 @@ export function Hero({ go }: { go: boolean }) {
     return () => window.clearInterval(t)
   }, [go, reduce])
 
-  const wordV = {
-    hidden: reduce ? { opacity: 0 } : { y: '105%' },
-    shown: reduce ? { opacity: 1, transition: { duration: 0.6 } } : { y: '0%', transition: { duration: 1, ease: RISE } },
-  }
   const phrase = HERO.lines[k]
   return (
     <section id="top" aria-label="Intro" className={cn('relative flex h-svh min-h-[32rem] flex-col justify-end pb-[max(1.75rem,3.4vw)]', GUTTER)}>
@@ -91,7 +85,7 @@ export function Hero({ go }: { go: boolean }) {
           className="relative block overflow-hidden whitespace-nowrap leading-[1.32]"
           style={{ fontSize: size || undefined, height: '1.32em' }}
         >
-          <AnimatePresence initial>
+          <AnimatePresence initial mode="wait">
             <motion.span
               key={phrase}
               className="absolute inset-x-0 top-0 block"
@@ -100,14 +94,7 @@ export function Hero({ go }: { go: boolean }) {
               animate={go ? 'shown' : 'hidden'}
               exit="gone"
             >
-              {phrase.split(' ').map((word, i) => (
-                <span key={i}>
-                  {i > 0 && ' '}
-                  <motion.span className="inline-block" variants={wordV}>
-                    {word}
-                  </motion.span>
-                </span>
-              ))}
+              {phrase}
             </motion.span>
           </AnimatePresence>
         </span>
