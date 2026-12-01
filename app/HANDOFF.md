@@ -1,7 +1,7 @@
 # Handoff — portfolio motion redesign (updated 2026-12-01)
 
-Current state: **Option D** (dot astronaut) on `claude/motion-redesign` (draft PR stayh1gh/bruno-portfolio#1),
-also saved as the snapshot branch `claude/portfolio-option-d`.
+Current state: **Option F** (F2 Type, reworked on 2026-12-01) on `claude/motion-redesign` (draft PR
+stayh1gh/bruno-portfolio#1), also saved as the snapshot branch `claude/portfolio-option-f3`.
 Everything is committed and pushed. Never merge to `main` without Bruno.
 
 ## Where things are
@@ -15,7 +15,8 @@ Everything is committed and pushed. Never merge to `main` without Bruno.
 | Snapshot: dot astronaut on a grainy background ("Option D") | branch `claude/portfolio-option-d` |
 | Snapshot: dot astronaut + dot space, cold palette, statement section, drifting Featured Work row ("Option E") | branch `claude/portfolio-option-e` |
 | Snapshot: four clean sections, giant type, two flavours F1 Orbit / F2 Type ("Option F", first pass) | branch `claude/portfolio-option-f` |
-| Option F following Bruno's Figma 153:1994 (typing hero, centred About, captioned cards): current | branch `claude/motion-redesign` (also `claude/portfolio-option-f2`) |
+| Option F following Bruno's Figma 153:1994 (typing hero, centred About, captioned cards) | branch `claude/portfolio-option-f2` (`17a740f`) |
+| Option F reworked 2026-12-01 (crossfading hero, star flight, links planet system): **current** | branch `claude/motion-redesign` (also `claude/portfolio-option-f3`) |
 | App | `app/` (React 19 + Vite + Tailwind v4 + Motion + Lenis + three.js) |
 | Design | Figma "Bruno — Portfolio 2026" (`Pzut3K1Rp04QZwguSdJLUK`), Direction B, cards at node `9:297` |
 | Local worktree (Bruno's Mac) | `personal/portfolio-worktrees/motion-redesign`; the root portfolio checkout is on another branch with uncommitted work, don't touch it |
@@ -28,7 +29,38 @@ npm install
 npm run dev -- --port 4185
 ```
 
-## Where we stopped (2026-12-01)
+## Where we stopped (2026-12-01, evening)
+
+Everything below is committed and pushed (`claude/motion-redesign`, snapshot `claude/portfolio-option-f3`).
+Dev server: launch config `portfolio-motion-redesign`, port 4185. Page order: hero → Featured work →
+About → Links (planet system) → Contact.
+
+- **Background** (`f/dot-field.tsx`): flying-through-space starfield (three.js points moving toward
+  the viewer; scrolling pushes it faster). Star density `(vw*vh)/420`; far stars slightly brighter.
+- **Hero** (`f/hero.tsx`): Lexend Deca, one giant line cycling "bruno paradas" → "design engineer" →
+  "product designer" with a slow whole-line crossfade + slight drift every 4.2s (Bruno rejected
+  typing, blur, roll and word-by-word mask reveals as too busy). Blurb above it: 17/21px, two lines,
+  close to the line. Scrolling out, the text rises faster than the page and fades.
+- **Featured work** (`f/projects.tsx`, `Drift` in `work.tsx`): heading and cards slide in from the
+  right on first view; carousel drifts slower (`SPEED` 0.022) and can be dragged/thrown (mouse or
+  touch). 22vh above, 18vh below.
+- **About** (`f/about.tsx`): Orvante-style statement (MotionSites "orvante-agency"): first paragraph of
+  `ABOUT_F` large (max 48px, regular, up to 74rem wide), words fill dim → white as it scrolls; second
+  paragraph white, 20px, two lines; Get in touch button. All fade up on first view.
+- **Links** (`f/orbit-links.tsx`): a small solar system (inspired by shaahid.in links + his /works
+  ring). White "up ↑" sun (back to top), three tilted hairline orbits, six dark outlined circles
+  (contact, email / resume, linkedin / designs, dribbble), slow orbit (160/250/360s per turn), pause
+  on hover, lean toward cursor. Intro like shaahid.in/works: sun, rings, then circles spiral in from
+  outside. **Placeholders:** `LINKS.dribbble` is `https://dribbble.com/` and "designs" goes to `#work`
+  until Bruno sends his Dribbble URL and a designs page.
+- **Contact** (`f/contact.tsx`): "Want to build something?" + "Let's talk" (about half width) on the
+  left; a large "Contact me" button (64px, 12px corners) on the right; footer "© 2026 Bruno Paradas".
+  No avatar, no right-side link list (removed on request).
+
+Ideas Bruno tried and dropped today: Archviz Studio font for the hero; coloured pastel planets; a
+still planet system; floating planets.
+
+## Earlier stop (2026-12-01, morning)
 
 Bruno is continuing from another account, which has the **MotionSites MCP** connected (this one
 could not connect it). The page on `claude/motion-redesign` is Option F, F2 Type flavour, following
