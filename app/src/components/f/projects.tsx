@@ -2,12 +2,11 @@ import { motion } from 'motion/react'
 import { FEATURED } from '@/data'
 import { cn } from '@/lib/utils'
 import { Drift } from '../work'
-import { Orbit } from './orbit'
-import { EXPO, GUTTER, OPTION } from './option'
+import { EXPO, GUTTER } from './option'
 
 /**
- * Third section: the main projects. The heading is shared; under it F1 shows the orbit and F2
- * the drifting carousel (the row from Option E, work.tsx).
+ * Third section: the main projects, in a carousel that drifts slowly to the left (`Drift`, the
+ * row first built for Option E in work.tsx) under a big heading.
  */
 export function Projects() {
   return (
@@ -24,7 +23,9 @@ export function Projects() {
         </motion.h2>
         <p className="pb-[0.6vw] text-[15px] tabular-nums text-subtle">{String(FEATURED.length).padStart(2, '0')} projects</p>
       </div>
-      <div className={OPTION === 2 ? 'mt-[5vh]' : 'mt-[1vh]'}>{OPTION === 2 ? <Drift /> : <Orbit />}</div>
+      <div className="mt-[5vh]">
+        <Drift />
+      </div>
     </section>
   )
 }

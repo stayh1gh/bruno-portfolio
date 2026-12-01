@@ -4,15 +4,14 @@ import { useReducedMotion } from 'motion/react'
 import { DOT_BLENDING, DOT_COLOR, DOT_FRAGMENT, seeded } from '../dots'
 
 /**
- * The space behind Option F, in dots: a sparse field of stars and, in F1, one spiral galaxy in
- * the hero. A fixed full-screen canvas behind all the content (one WebGL draw call).
+ * The space behind the page, in dots: a sparse field of stars. A fixed full-screen canvas behind
+ * all the content (one WebGL draw call).
  *
- * - Intro: when `go` turns true every dot bursts out of the centre of the screen (where the
+ * - Intro: when `go` turns true every star bursts out of the centre of the screen (where the
  *   loader's single dot was) to its place.
- * - The stars drift slowly with the scroll and wrap around, so they never run out.
- * - The galaxy turns slowly, leans toward the cursor, and fades away as the hero scrolls off, so
- *   it never sits behind the text further down.
- * - Dots near the cursor drift away from it and back.
+ * - The stars drift slowly with the scroll and wrap around, so they never run out, and shift a
+ *   little against the cursor.
+ * - Stars near the cursor drift away from it and back.
  */
 
 const vertex = /* glsl */ `
@@ -28,30 +27,18 @@ const vertex = /* glsl */ `
   uniform float uDot;
   attribute vec2 aCenter;
   attribute vec3 aLocal;
-  attribute vec4 aMeta; // kind (0 star, 1 galaxy), brightness, size, random
+  attribute vec4 aMeta; // (unused), brightness, size, random
   varying float vA;
-
-  vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); }
-  vec3 rotZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
 
   void main() {
     float lum = aMeta.y;
     float rnd = aMeta.w;
     vec2 s = aCenter;
 
-    if (aMeta.x < 0.5) {
-      float depth = aLocal.z;
-      lum *= 0.7 + 0.3 * sin(uTime * (0.6 + rnd * 1.8) + rnd * 50.0);
-      s.y = mod(s.y - uScroll * (0.05 + 0.18 * depth), uWrap) - uWrap * 0.1;
-      s -= uLean * 26.0 * depth;
-    } else {
-      vec3 p = rotZ(aLocal, uTime * 0.035);
-      p = rotX(p, 1.05 + uLean.y * 0.3);
-      p = rotZ(p, -0.38 + uLean.x * 0.35);
-      s += p.xy;
-      s.y -= uScroll * 0.3;
-      lum *= 1.0 - smoothstep(uView.y * 0.15, uView.y * 0.75, uScroll); // gone before the next section
-    }
+    float depth = aLocal.z;
+    lum *= 0.7 + 0.3 * sin(uTime * (0.6 + rnd * 1.8) + rnd * 50.0);
+    s.y = mod(s.y - uScroll * (0.05 + 0.18 * depth), uWrap) - uWrap * 0.1;
+    s -= uLean * 26.0 * depth;
 
     // Dots drift away from the cursor.
     vec2 md = s - uMouse;
@@ -70,12 +57,11 @@ const vertex = /* glsl */ `
   }
 `
 
-function build(vw: number, vh: number, withGalaxy: boolean) {
+function build(vw: number, vh: number) {
   const center: number[] = []
   const local: number[] = []
   const meta: number[] = []
   const rand = seeded(20261130)
-  const gauss = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())
   const small = () => 0.5 + rand() * 0.4
   const wrap = vh * 1.3
 
@@ -87,40 +73,6 @@ function build(vw: number, vh: number, withGalaxy: boolean) {
     meta.push(0, big ? 0.7 + rand() * 0.3 : 0.2 + rand() * 0.35, big ? 1.2 + rand() * 0.7 : small(), rand())
   }
 
-  if (withGalaxy) {
-    // Upper right of the hero on wide screens, upper middle on narrow ones: clear of the headline.
-    const wide = vw >= 1024
-    const g = wide ? { x: vw * 0.68, y: vh * 0.36, r: Math.min(vw * 0.25, vh * 0.4) } : { x: vw * 0.56, y: vh * 0.3, r: Math.min(vw * 0.44, vh * 0.26) }
-    const n = Math.round(Math.min(11000, (g.r * g.r) / 6.5))
-    for (let i = 0; i < n; i++) {
-      const pick = rand()
-      let r: number
-      let a: number
-      let lum: number
-      if (pick < 0.2) {
-        // bright core
-        r = Math.abs(gauss()) * 0.1 * g.r
-        a = rand() * Math.PI * 2
-        lum = 0.7 + rand() * 0.3
-      } else if (pick < 0.84) {
-        // two arms that thin out
-        const t = Math.pow(rand(), 0.8)
-        r = g.r * (0.1 + 0.9 * t) + gauss() * g.r * 0.035 * (0.6 + t)
-        a = (rand() < 0.5 ? 0 : Math.PI) + t * 3.9 + gauss() * 0.11
-        lum = (0.85 - 0.5 * t) * (0.7 + rand() * 0.6)
-      } else {
-        // faint haze between the arms
-        r = Math.sqrt(rand()) * g.r
-        a = rand() * Math.PI * 2
-        lum = 0.14 + rand() * 0.18
-      }
-      const z = gauss() * g.r * 0.035 * Math.exp(-r / (g.r * 0.5))
-      center.push(g.x, g.y)
-      local.push(Math.cos(a) * r, Math.sin(a) * r, z)
-      meta.push(1, Math.min(1, lum), rand() < 0.07 ? 1.1 + rand() * 0.6 : 0.55 + rand() * 0.4, rand())
-    }
-  }
-
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((meta.length / 4) * 3), 3))
   geo.setAttribute('aCenter', new THREE.BufferAttribute(new Float32Array(center), 2))
@@ -129,7 +81,7 @@ function build(vw: number, vh: number, withGalaxy: boolean) {
   return { geo, wrap }
 }
 
-export function DotField({ galaxy, go }: { galaxy: boolean; go: boolean }) {
+export function DotField({ go }: { go: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const reduce = !!useReducedMotion()
   const goRef = useRef(go)
@@ -180,7 +132,7 @@ export function DotField({ galaxy, go }: { galaxy: boolean; go: boolean }) {
       uniforms.uDot.value = vw >= 1024 ? 2.4 : 2
       if (vw === built.vw && Math.abs(vh - built.vh) < 150) return
       Object.assign(built, { vw, vh })
-      const b = build(vw, vh, galaxy)
+      const b = build(vw, vh)
       points.geometry.dispose()
       points.geometry = b.geo
       uniforms.uWrap.value = b.wrap
@@ -260,7 +212,7 @@ export function DotField({ galaxy, go }: { galaxy: boolean; go: boolean }) {
       material.dispose()
       renderer.dispose()
     }
-  }, [reduce, galaxy])
+  }, [reduce])
 
   return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 -z-10 size-full" />
 }
