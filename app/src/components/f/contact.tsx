@@ -32,7 +32,7 @@ export function Contact() {
     }
   }
   const big =
-    'font-display text-[clamp(1.6rem,2.7vw,2.75rem)] leading-[1.18] tracking-[-0.025em] text-fg outline-none transition-colors duration-300 hover:text-muted focus-visible:text-accent-2'
+    'font-display text-[clamp(1.35rem,2.1vw,2.125rem)] leading-[1.2] tracking-[-0.025em] text-fg outline-none transition-colors duration-300 hover:text-muted focus-visible:text-accent-2'
 
   return (
     <footer id="contact" aria-label="Contact" className={cn('flex min-h-[86svh] flex-col justify-end pb-6 pt-[14vh] md:pb-8', GUTTER)}>
