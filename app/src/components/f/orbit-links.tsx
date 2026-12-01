@@ -8,8 +8,8 @@ import { GUTTER } from './option'
  * Links, as a small solar system (after shaahid.in's link grid and his orbiting work ring): an
  * "up" circle in the middle that goes back to the top, three tilted orbits drawn as hairlines, and
  * the links as solid pastel circles, two per orbit. Circles behind the middle are smaller and
- * dimmer, so the plane reads as tilted. Nothing orbits: the circles hold still where they are
- * placed and only fade in, one after another, the first time the section shows.
+ * dimmer, so the plane reads as tilted. Nothing orbits: each circle floats (a slow bob of a few px) and
+ * sways a little along its line, and they fade in one after another the first time the section shows. Reduced motion: still.
  */
 type Planet = { label: string; href: string; external?: boolean; color: string; size: number; orbit: 0 | 1 | 2 }
 
@@ -44,34 +44,48 @@ export function OrbitLinks() {
     if (!stage) return
     const cos = Math.cos(PLANE_TILT)
     const sin = Math.sin(PLANE_TILT)
-    // Lay everything out for the current size (again on resize).
-    const layout = () => {
+    let R = 0 // outer orbit, px
+    let squash = 0.42 // how flat the orbits look (1 = seen from above)
+    let k = 1 // circle size factor
+    let narrow = false
+    const labelW: number[] = [] // each circle grows to fit its label
+    const measure = () => {
       const w = stage.clientWidth
       const h = stage.clientHeight
-      const narrow = w < 700
-      const squash = narrow ? 0.72 : 0.42 // how flat the orbits look (1 = seen from above)
-      const k = Math.max(0.5, Math.min(1, w / 1200)) // circle size factor
+      narrow = w < 700
+      squash = narrow ? 0.72 : 0.42
+      k = Math.max(0.5, Math.min(1, w / 1200))
       const edge = 60 * k // room for the circles at the ends
-      const R = Math.min(w / 2 - edge - 8, (h / 2 - edge) / squash, 420 * k) // outer orbit, px
+      R = Math.min(w / 2 - edge - 8, (h / 2 - edge) / squash, 420 * k)
       ORBITS.forEach((o, i) => {
         const ring = ringRefs.current[i]
         if (!ring) return
         ring.setAttribute('rx', String(R * o.r))
         ring.setAttribute('ry', String(R * o.r * squash))
       })
+      itemRefs.current.forEach((el, i) => {
+        labelW[i] = el?.querySelector('span')?.offsetWidth ?? 0
+      })
+    }
+
+    // Each circle sways a little back and forth along its own orbit, slowly and out of step with
+    // the others, so the system breathes without travelling.
+    const place = (t: number) => {
       PLANETS.forEach((p, i) => {
         const el = itemRefs.current[i]
         if (!el) return
         const o = ORBITS[p.orbit]
         const second = PLANETS.findIndex((q) => q.orbit === p.orbit) !== i
-        const a = o.phase + (second ? Math.PI : 0)
+        const sway = reduce ? 0 : 0.07 * Math.sin((t / (9 + i * 1.7)) * Math.PI * 2 + i * 1.3)
+        const a = o.phase + (second ? Math.PI : 0) + sway
         const ex = Math.cos(a) * R * o.r
         const ey = Math.sin(a) * R * o.r * squash
         const x = ex * cos - ey * sin
-        const y = ex * sin + ey * cos
+        // And floats: a slow rise and fall of a few px, each on its own rhythm.
+        const bob = reduce ? 0 : 7 * k * Math.sin((t / (4.2 + i * 0.6)) * Math.PI * 2 + i * 2.1)
+        const y = ex * sin + ey * cos + bob
         const depth = (Math.sin(a) + 1) / 2 // 0 behind, 1 in front
-        const labelW = el.querySelector('span')?.offsetWidth ?? 0 // the circle grows to fit its label
-        const size = Math.max(p.size * k, labelW + (narrow ? 12 : 26))
+        const size = Math.max(p.size * k, labelW[i] + (narrow ? 12 : 26))
         const s = narrow ? 0.7 + 0.22 * depth : 0.74 + 0.26 * depth
         el.style.width = `${size}px`
         el.style.height = `${size}px`
@@ -81,24 +95,59 @@ export function OrbitLinks() {
         el.style.zIndex = String(Math.round(depth * 100))
       })
     }
-    layout()
-    const ro = new ResizeObserver(layout)
+
+    const t0 = performance.now()
+    const now = () => (performance.now() - t0) / 1000
+    const relayout = () => {
+      measure()
+      place(now())
+    }
+    relayout()
+    const ro = new ResizeObserver(relayout)
     ro.observe(stage)
-    document.fonts?.ready.then(layout).catch(() => {})
-    const io = new IntersectionObserver(
+    document.fonts?.ready.then(relayout).catch(() => {})
+
+    let raf = 0
+    let running = false
+    const frame = () => {
+      place(now())
+      raf = requestAnimationFrame(frame)
+    }
+    const start = () => {
+      if (running || reduce) return
+      running = true
+      raf = requestAnimationFrame(frame)
+    }
+    const stop = () => {
+      running = false
+      cancelAnimationFrame(raf)
+    }
+    let seen = false
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting
+      if (seen && !document.hidden) start()
+      else stop()
+    })
+    io.observe(stage)
+    const reveal = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return
         setShown(true)
-        io.disconnect()
+        reveal.disconnect()
       },
       { rootMargin: '0px 0px -15% 0px' },
     )
-    io.observe(stage)
+    reveal.observe(stage)
+    const onVis = () => (document.hidden || !seen ? stop() : start())
+    document.addEventListener('visibilitychange', onVis)
     return () => {
+      stop()
       ro.disconnect()
       io.disconnect()
+      reveal.disconnect()
+      document.removeEventListener('visibilitychange', onVis)
     }
-  }, [])
+  }, [reduce])
 
   const circle =
     'grid size-full place-items-center rounded-full text-center font-mono text-[10px] lowercase tracking-[0.02em] outline-none transition-[scale] duration-300 hover:scale-[1.08] focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-bg md:text-[13px]'
