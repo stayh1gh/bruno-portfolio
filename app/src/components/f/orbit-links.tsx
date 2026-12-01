@@ -26,9 +26,9 @@ const PLANETS: Planet[] = [
 // Radius as a share of the outer orbit, seconds per turn, starting angle. Two planets per orbit,
 // opposite each other; inner orbits turn faster, like a real system.
 const ORBITS = [
-  { r: 0.42, period: 60, phase: 0.5 },
-  { r: 0.71, period: 95, phase: 2.1 },
-  { r: 1, period: 140, phase: 3.4 },
+  { r: 0.4, period: 160, phase: 0.5 },
+  { r: 0.7, period: 250, phase: 2.1 },
+  { r: 1, period: 360, phase: 3.4 },
 ]
 const PLANE_TILT = (-9 * Math.PI) / 180 // the whole plane leans a little
 
@@ -54,8 +54,8 @@ export function OrbitLinks() {
       squash = narrow ? 0.72 : 0.42
       k = Math.max(0.5, Math.min(1, w / 1200))
       const edge = 60 * k // room for the circles at the ends
-      // Kept fairly tight, like the reference.
-      R = Math.min(w / 2 - edge - 8, (h / 2 - edge) / squash, 420 * k)
+      // Spread out, but kept on screen.
+      R = Math.min(w / 2 - edge - 8, (h / 2 - edge) / squash, 540 * k)
       ORBITS.forEach((o, i) => {
         const ring = ringRefs.current[i]
         if (!ring) return
