@@ -4,7 +4,7 @@ import { HERO } from '@/data'
 import { cn } from '@/lib/utils'
 import { EXPO, GUTTER } from './option'
 
-const HOLD_MS = 3400 // how long each phrase stays
+const HOLD_MS = 2800 // how long each phrase stays
 
 /**
  * First screen: it takes the whole viewport. At the bottom, one large line in Lexend Deca that
@@ -75,16 +75,16 @@ export function Hero({ go }: { go: boolean }) {
         <motion.span
           aria-hidden
           {...rise(0.15)}
-          className="relative block overflow-hidden whitespace-nowrap leading-[1.12]"
-          style={{ fontSize: size || undefined, height: '1.12em' }}
+          className="relative block overflow-hidden whitespace-nowrap leading-[1.32]"
+          style={{ fontSize: size || undefined, height: '1.32em' }}
         >
           <AnimatePresence initial={false}>
             <motion.span
               key={phrase}
               className="absolute inset-x-0 top-0 block"
               initial={{ y: '100%' }}
-              animate={{ y: '0%', transition: { duration: 0.85, ease: [0.76, 0, 0.24, 1] } }}
-              exit={{ y: '-100%', transition: { duration: 0.85, ease: [0.76, 0, 0.24, 1] } }}
+              animate={{ y: '0%', transition: { duration: 0.55, ease: [0.76, 0, 0.24, 1] } }}
+              exit={{ y: '-100%', transition: { duration: 0.55, ease: [0.76, 0, 0.24, 1] } }}
             >
               {phrase}
             </motion.span>
