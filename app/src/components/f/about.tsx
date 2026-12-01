@@ -19,7 +19,7 @@ export function AboutF() {
     transition: { duration: 0.9, delay, ease: EXPO },
   })
   return (
-    <section id="about" aria-label="About" className={cn('flex scroll-mt-10 justify-center pb-[16vh] pt-[20vh]', GUTTER)}>
+    <section id="about" aria-label="About" className={cn('flex scroll-mt-10 justify-center pb-[16vh] pt-[26vh]', GUTTER)}>
       <div className="flex w-full max-w-[29rem] flex-col gap-[26px] text-[19px] font-medium leading-[1.6] tracking-[-0.01em] text-fg md:text-[21px]">
         {ABOUT_F.map((paragraph, i) => (
           <motion.p key={i} {...rise(i * 0.12)} className="[text-wrap:pretty]">
