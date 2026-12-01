@@ -15,12 +15,12 @@ type Planet = { label: string; href: string; external?: boolean; size: number; o
 
 const PLANETS: Planet[] = [
   // TODO(Bruno): "designs" has no page of its own yet, so it goes to Featured work for now.
-  { label: 'contact', href: '#contact', size: 100, orbit: 0 },
-  { label: 'email', href: `mailto:${CONTACT_EMAIL}`, size: 96, orbit: 0 },
-  { label: 'resume', href: LINKS.resume, external: true, size: 108, orbit: 1 },
-  { label: 'linkedin', href: LINKS.linkedin, external: true, size: 112, orbit: 1 },
-  { label: 'designs', href: '#work', size: 120, orbit: 2 },
-  { label: 'dribbble', href: LINKS.dribbble, external: true, size: 106, orbit: 2 },
+  { label: 'contact', href: '#contact', size: 84, orbit: 0 },
+  { label: 'email', href: `mailto:${CONTACT_EMAIL}`, size: 80, orbit: 0 },
+  { label: 'resume', href: LINKS.resume, external: true, size: 90, orbit: 1 },
+  { label: 'linkedin', href: LINKS.linkedin, external: true, size: 94, orbit: 1 },
+  { label: 'designs', href: '#work', size: 100, orbit: 2 },
+  { label: 'dribbble', href: LINKS.dribbble, external: true, size: 88, orbit: 2 },
 ]
 
 // Radius as a share of the outer orbit, seconds per turn, starting angle. Two planets per orbit,
@@ -54,9 +54,9 @@ export function OrbitLinks() {
       narrow = w < 700
       squash = narrow ? 0.72 : 0.42
       k = Math.max(0.5, Math.min(1, w / 1200))
-      const edge = 60 * k // room for the circles at the ends
+      const edge = 50 * k // room for the circles at the ends
       // Spread out, but kept on screen.
-      R = Math.min(w / 2 - edge - 8, (h / 2 - edge) / squash, 660 * k)
+      R = Math.min(w / 2 - edge - 8, (h / 2 - edge) / squash, 480 * k)
       ORBITS.forEach((o, i) => {
         const ring = ringRefs.current[i]
         if (!ring) return
@@ -189,10 +189,10 @@ export function OrbitLinks() {
     'grid size-full place-items-center rounded-full text-center font-mono text-[10px] lowercase tracking-[0.02em] outline-none transition-[scale,background-color,color,border-color] duration-300 hover:scale-[1.08] focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-bg md:text-[13px]'
 
   return (
-    <section id="links" aria-label="Links" className={cn('overflow-x-clip pb-[14vh] pt-[17vh]', GUTTER)}>
+    <section id="links" aria-label="Links" className={cn('overflow-x-clip pb-[4vh] pt-[14vh]', GUTTER)}>
       <div
         ref={stageRef}
-        className="relative mx-auto h-[min(84vh,48rem)] w-full max-w-[90rem] max-md:h-[min(110vw,28rem)]"
+        className="relative mx-auto h-[min(64vh,36rem)] w-full max-w-[72rem] max-md:h-[min(96vw,24rem)]"
         onPointerOver={(e) => {
           if ((e.target as HTMLElement).closest('li a')) hold.current = true
         }}
@@ -231,7 +231,7 @@ export function OrbitLinks() {
           aria-label="Back to the top"
           className={cn(
             circle,
-            'absolute left-1/2 top-1/2 z-[50] size-[84px] -translate-x-1/2 -translate-y-1/2 bg-fg text-bg shadow-[0_0_30px_6px_rgb(232_238_248/0.18),0_0_90px_24px_rgb(91_134_255/0.14)] max-md:size-[54px]',
+            'absolute left-1/2 top-1/2 z-[50] size-[68px] -translate-x-1/2 -translate-y-1/2 bg-fg text-bg shadow-[0_0_30px_6px_rgb(232_238_248/0.18),0_0_90px_24px_rgb(91_134_255/0.14)] max-md:size-[46px]',
           )}
         >
           <span>up ↑</span>

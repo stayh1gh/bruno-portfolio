@@ -1,4 +1,5 @@
-import { motion } from 'motion/react'
+import { useRef } from 'react'
+import { motion, useInView } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { Drift } from '../work'
 import { CARD_F, ProjectCardF } from './project-card'
@@ -10,6 +11,10 @@ import { EXPO, GUTTER } from './option'
  * On first view the heading and the cards slide in from the right and fade in, one after another.
  */
 export function Projects() {
+  // One trigger for the whole row, so cards that start off screen are already in place when they
+  // drift or get dragged in (instead of sliding in late, mid-drag).
+  const rowRef = useRef<HTMLDivElement>(null)
+  const shown = useInView(rowRef, { once: true, margin: '-8% 0px' })
   return (
     <section id="work" aria-label="Featured work" className="scroll-mt-10 pb-[18vh] pt-[22vh]">
       <div className={GUTTER}>
@@ -23,18 +28,17 @@ export function Projects() {
           Featured work
         </motion.h2>
       </div>
-      <div className="mt-6 md:mt-8">
+      <div ref={rowRef} className="mt-6 md:mt-8">
         <Drift
           cardClass={CARD_F}
           gap={40}
           inset={48}
           render={(p, i) => (
-            // Each card slides in from the right and fades in the first time it shows.
+            // The cards slide in from the right and fade in, one after another, when the row first shows.
             <motion.div
               className="size-full"
               initial={{ opacity: 0, x: 160 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: '-8% 0px' }}
+              animate={shown ? { opacity: 1, x: 0 } : undefined}
               transition={{ duration: 1.2, ease: EXPO, delay: 0.15 + (i % 4) * 0.12 }}
             >
               <ProjectCardF project={p} index={i} />

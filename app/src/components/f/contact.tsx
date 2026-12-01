@@ -18,7 +18,7 @@ export function Contact() {
   const show = useInView(ref, { once: true, amount: 0.35 })
 
   return (
-    <footer id="contact" aria-label="Contact" className={cn('flex min-h-[86svh] flex-col justify-end pb-6 pt-[14vh] md:pb-8', GUTTER)}>
+    <footer id="contact" aria-label="Contact" className={cn('flex flex-col justify-end pb-6 pt-[12vh] md:pb-8', GUTTER)}>
       <div ref={ref}>
         <div className="flex flex-col gap-12 md:flex-row md:items-end md:justify-between md:gap-8">
           {/* Left: the question and the big line. */}
