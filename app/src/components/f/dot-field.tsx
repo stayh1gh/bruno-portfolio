@@ -72,7 +72,7 @@ function build(vw: number, vh: number) {
   const sx = (vw / short) * 1.05
   const sy = (vh / short) * 1.05
 
-  const stars = Math.round((vw * vh) / 1500)
+  const stars = Math.round((vw * vh) / 750)
   for (let i = 0; i < stars; i++) {
     const big = rand() < 0.1
     center.push((rand() * 2 - 1) * sx, (rand() * 2 - 1) * sy)
