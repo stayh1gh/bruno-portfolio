@@ -63,7 +63,20 @@ export function Work() {
 }
 
 /** The moving row. Each card is placed by hand every frame, wrapping to the end once it is off screen. */
-export function Drift() {
+export function Drift({
+  cardClass = CARD,
+  gap = GAP,
+  inset = GAP,
+  render = (p, i) => <ProjectImage project={p} index={i} float />,
+}: {
+  /** Size classes for each card. */
+  cardClass?: string
+  /** Space between cards, px. */
+  gap?: number
+  /** Where the first visible card starts, px from the left edge. */
+  inset?: number
+  render?: (p: Project, i: number) => React.ReactNode
+} = {}) {
   const rowRef = useRef<HTMLUListElement>(null)
   const cardRefs = useRef<(HTMLLIElement | null)[]>([])
   const hover = useRef(false)
@@ -74,7 +87,7 @@ export function Drift() {
     const n = FEATURED.length
     let step = 0 // one card plus the gap
     const measure = () => {
-      step = (cardRefs.current[0]?.offsetWidth ?? 0) + GAP
+      step = (cardRefs.current[0]?.offsetWidth ?? 0) + gap
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -96,7 +109,7 @@ export function Drift() {
         if (!el) continue
         // From one step off the left edge (hidden) up to the end of the row.
         const slot = (((i - travelled + 1) % n) + n) % n
-        el.style.transform = `translate3d(${(slot - 1) * step + GAP}px, 0, 0)`
+        el.style.transform = `translate3d(${(slot - 1) * step + inset}px, 0, 0)`
       }
       raf = requestAnimationFrame(frame)
     }
@@ -125,7 +138,7 @@ export function Drift() {
       ro.disconnect()
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [])
+  }, [gap, inset])
 
   return (
     <ul
@@ -137,17 +150,19 @@ export function Drift() {
       className="relative overflow-hidden py-8"
     >
       {/* Keeps the row as tall as a card (the cards themselves are positioned by hand). */}
-      <li aria-hidden className={cn(CARD, 'invisible')} />
+      <li aria-hidden className={cn(cardClass, 'invisible')}>
+        {render(FEATURED[0], 0)}
+      </li>
       {FEATURED.map((p, i) => (
         <li
           key={p.slug}
           ref={(el) => {
             cardRefs.current[i] = el
           }}
-          className={cn(CARD, 'absolute left-0 top-8 will-change-transform')}
+          className={cn(cardClass, 'absolute left-0 top-8 will-change-transform')}
           style={{ transform: 'translate3d(-200vw, 0, 0)' }}
         >
-          <ProjectImage project={p} index={i} float />
+          {render(p, i)}
         </li>
       ))}
     </ul>

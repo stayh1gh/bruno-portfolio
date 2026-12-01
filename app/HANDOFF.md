@@ -61,15 +61,20 @@ removed here and live on in the `claude/portfolio-option-f` snapshot (`/` there 
   loader's dot, drift with scroll, and move away from the cursor. Stars only: no galaxy, grain or planet.
 - **Nav** (`f/nav.tsx`): wordmark, About, Work, music button, "Let's talk". No background; it
   slides away on scroll down and returns on scroll up.
-- **1. Hero** (`f/hero.tsx`, copy `HERO` in `data.ts`): full screen. `FitLine` (`f/fit-line.tsx`)
-  sizes a line of type to fill the width exactly. Two giant condensed lines, "Bruno Paradas" /
-  "Design Engineer", whose letters get heavier near the cursor, with a short blurb above them.
-- **2. About** (`f/about.tsx`, copy `ABOUT_F` in `data.ts`, **draft copy by Claude**): label column
-  on the left, content on the right. A big statement that lights up word by word on scroll, and
-  one paragraph. The "How I work" and "Experience" rows were removed at Bruno's request
-  (2026-12-01); their content is still in `ABOUT_F.ways` and `CAREER`.
-- **3. Featured work** (`f/projects.tsx`): heading + the six `FEATURED` projects in the
-  drifting carousel from Option E (`Drift` in `work.tsx`): images only, "View project" on hover.
+- **Figma source** (2026-12-01): Bruno reworked the page in Figma (file `Pzut3K1Rp04QZwguSdJLUK`,
+  node `153:1994`, "Option F · Desktop (1440)"); the site follows it. My own first Figma pass is
+  in the "Flows & states" section (4:28); Option E is in its own section (159:692).
+- **1. Hero** (`f/hero.tsx`, `f/type-line.tsx`, copy `HERO` in `data.ts`): full screen. One giant
+  lowercase line types "bruno paradas", holds, deletes, types "design engineer", then "product
+  designer", and loops, with a blinking caret. One fixed size for all three (the longest fits the
+  width), so the line never jumps. Blurb above it. Reduced motion: just "bruno paradas". The
+  letters no longer react to the cursor here (`FitLine`'s `react` is still used by Contact).
+- **2. About** (`f/about.tsx`, copy `ABOUT_F`): two short paragraphs in a narrow centred column,
+  grey phrases, "Get in touch" with a rocket icon. Copy from Bruno's Figma.
+- **3. Featured work** (`f/projects.tsx`, `f/project-card.tsx`): plain heading (48px), then the
+  drifting carousel (`Drift` in `work.tsx`, now takes a card renderer) with bordered, rounded
+  cards: cover + caption row (project line and `year`, added to `Project` in `data.ts`; Chomp's
+  2026 is a guess).
 - **4. Contact** (`f/contact.tsx`): giant "Let's talk" (mailto), email with copy button, LinkedIn,
   résumé, small astronaut avatar.
 

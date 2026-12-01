@@ -18,27 +18,29 @@ export const STORY: StorySeg[] = [
   { t: '.' },
 ]
 
-/** Option F, first screen. */
+/** Option F, first screen. The big line types each phrase, deletes it and types the next, in a loop. */
 export const HERO = {
   name: 'Bruno Paradas',
-  role: 'Design Engineer',
-  blurb: 'I design, build and ship products and design systems. Currently at BuzzFeed, remote from Brazil.',
+  phrases: ['bruno paradas', 'design engineer', 'product designer'],
+  blurb: '8+ years of experience creating user-centered digital products, AI-native workflows, design systems and web and mobile experiences.',
 }
 
 /**
- * Option F, "About". DRAFT copy written by Claude from Bruno's own story text: Bruno to rewrite.
- * `lead` is the big statement, `body` the paragraph under it, `ways` the "How I work" rows.
+ * Option F, "About": two short paragraphs in a narrow centred column (copy from Bruno's Figma,
+ * node 153:1994). `quiet` phrases are shown in grey.
  */
-export const ABOUT_F = {
-  lead: 'I work where design meets code. I sketch the idea, build the system and ship the real thing, not just the mockup.',
-  body: 'Eight years designing mobile and web products, B2C and B2B, building design systems and leading teams at BuzzFeed, Walmart, frete.com, Loadsmart and Jusbrasil. These days I design, build and ship web products myself, with AI agents as part of the team.',
-  ways: [
-    { title: 'Start in the real material', text: 'I prototype in code early, so what gets reviewed is what ships.' },
-    { title: 'Systems before screens', text: 'Tokens, components and rules first. Screens come out consistent, and fast.' },
-    { title: 'AI as a teammate', text: 'I build with agents every day, and I design systems they can read.' },
-    { title: 'Ship, then sharpen', text: 'Small releases, real feedback, steady polish.' },
+export const ABOUT_F: { t: string; quiet?: boolean }[][] = [
+  [
+    { t: 'Tools change fast, so I care about what doesn’t: ' },
+    { t: 'clear thinking, honest details,', quiet: true },
+    { t: ' and interfaces that feel intuitive the first time.' },
   ],
-}
+  [
+    { t: 'I work the whole process: analyzing data, thinking about the user, sketching the idea' },
+    { t: ', building the system,', quiet: true },
+    { t: ' and shipping the real thing, and meaningful experiences.' },
+  ],
+]
 
 /**
  * The statement between the intro and the projects. PLACEHOLDER copy: replace with Bruno's words.
@@ -109,11 +111,14 @@ export type Project = {
   tags: string[]
   media: Media
   href?: string
+  /** Shown on the project card in Option F. */
+  year?: string
 }
 
 export const PROJECTS: Project[] = [
   {
     slug: 'reflections',
+    year: '2026',
     line: 'Building a design system AI agents can read',
     client: 'Reflections',
     mark: 'RF',
@@ -128,6 +133,7 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'chomp',
+    year: '2026',
     line: 'Designing an agent workflow from Figma to PR',
     client: 'Chomp',
     mark: 'CH',
@@ -136,6 +142,7 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'gameplaywiz',
+    year: '2026',
     line: 'Matching new players with pro reviewers',
     client: 'GameplayWiz',
     mark: 'GW',
@@ -147,6 +154,7 @@ export const PROJECTS: Project[] = [
   // Headlines here are Claude's wording from that copy: Bruno to review.
   {
     slug: 'smartify',
+    year: '2022',
     line: 'Redesigning a museum app from scratch',
     client: 'Smartify',
     mark: 'SM',
@@ -156,6 +164,7 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'frete-com',
+    year: '2021',
     line: 'Leading a new visual identity and design system',
     client: 'Frete.com',
     mark: 'FR',
@@ -165,6 +174,7 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: 'jusbrasil',
+    year: '2020',
     line: 'Making legal information accessible on mobile',
     client: 'Jusbrasil',
     mark: 'JB',

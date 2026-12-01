@@ -105,3 +105,9 @@ html.custom-cursor,
 html.custom-cursor * {
   cursor: none !important;
 }
+
+/* Option F hero: the typing caret blinks while a phrase is on hold. */
+@keyframes caret {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
