@@ -98,12 +98,8 @@ export function Drift({
     let last = performance.now()
     let travelled = 0 // in card steps
     let speed = SPEED
-    const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
-      // Ease to a stop under the pointer, and back up to speed after.
-      speed += ((hover.current ? 0 : SPEED) - speed) * (1 - Math.pow(0.02, dt))
-      travelled = (travelled + speed * dt) % n
+    let fling = 0 // extra speed left over from a drag, in steps per second; fades out
+    const place = () => {
       for (let i = 0; i < n; i++) {
         const el = cardRefs.current[i]
         if (!el) continue
@@ -111,8 +107,74 @@ export function Drift({
         const slot = (((i - travelled + 1) % n) + n) % n
         el.style.transform = `translate3d(${(slot - 1) * step + inset}px, 0, 0)`
       }
+    }
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      if (!drag.on) {
+        // Ease to a stop under the pointer, and back up to speed after.
+        speed += ((hover.current ? 0 : SPEED) - speed) * (1 - Math.pow(0.02, dt))
+        fling *= Math.pow(0.08, dt)
+        travelled = (((travelled + (speed + fling) * dt) % n) + n) % n
+      }
+      place()
       raf = requestAnimationFrame(frame)
     }
+
+    // Drag (mouse or touch) to move the row by hand; let go and it keeps gliding the way it was
+    // thrown, slowing back to its drift. A real drag cancels the click on the card under it.
+    const drag = { on: false, id: -1, x: 0, moved: 0, v: 0, t: 0 }
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0 || !step) return
+      drag.on = true
+      drag.id = e.pointerId
+      drag.x = e.clientX
+      drag.moved = 0
+      drag.v = 0
+      drag.t = e.timeStamp
+      fling = 0
+      speed = 0
+    }
+    const onMove = (e: PointerEvent) => {
+      if (!drag.on || e.pointerId !== drag.id) return
+      const dx = e.clientX - drag.x
+      drag.x = e.clientX
+      drag.moved += Math.abs(dx)
+      if (drag.moved > 6 && !row.hasPointerCapture(e.pointerId)) {
+        row.setPointerCapture(e.pointerId)
+        row.dataset.dragging = ''
+      }
+      travelled = (((travelled - dx / step) % n) + n) % n
+      const dt = Math.max(1, e.timeStamp - drag.t) / 1000
+      drag.t = e.timeStamp
+      // Smoothed release speed, in steps per second (moving right = going back).
+      drag.v = drag.v * 0.6 + (-dx / step / dt) * 0.4
+      if (!running) place()
+    }
+    const onUp = (e: PointerEvent) => {
+      if (!drag.on || e.pointerId !== drag.id) return
+      drag.on = false
+      // A pause before letting go means no throw.
+      const still = e.timeStamp - drag.t > 90
+      fling = still ? 0 : Math.max(-6, Math.min(6, drag.v))
+      delete row.dataset.dragging
+      // The click that follows this release fires first; after it, clicks count again.
+      setTimeout(() => (drag.moved = 0), 0)
+    }
+    const onClick = (e: MouseEvent) => {
+      if (drag.moved > 6) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+    const noNativeDrag = (e: DragEvent) => e.preventDefault()
+    row.addEventListener('pointerdown', onDown)
+    row.addEventListener('pointermove', onMove)
+    row.addEventListener('pointerup', onUp)
+    row.addEventListener('pointercancel', onUp)
+    row.addEventListener('click', onClick, true)
+    row.addEventListener('dragstart', noNativeDrag)
+
     const start = () => {
       if (running) return
       running = true
@@ -137,6 +199,12 @@ export function Drift({
       io.disconnect()
       ro.disconnect()
       document.removeEventListener('visibilitychange', onVis)
+      row.removeEventListener('pointerdown', onDown)
+      row.removeEventListener('pointermove', onMove)
+      row.removeEventListener('pointerup', onUp)
+      row.removeEventListener('pointercancel', onUp)
+      row.removeEventListener('click', onClick, true)
+      row.removeEventListener('dragstart', noNativeDrag)
     }
   }, [gap, inset])
 
@@ -147,7 +215,7 @@ export function Drift({
         if (e.pointerType === 'mouse') hover.current = true
       }}
       onPointerLeave={() => (hover.current = false)}
-      className="relative overflow-hidden py-8"
+      className="relative cursor-grab touch-pan-y select-none overflow-hidden py-8 data-[dragging]:cursor-grabbing"
     >
       {/* Keeps the row as tall as a card (the cards themselves are positioned by hand). */}
       <li aria-hidden className={cn(cardClass, 'invisible')}>
