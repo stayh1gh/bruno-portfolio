@@ -26,8 +26,8 @@ const PLANETS: Planet[] = [
 // Radius as a share of the outer orbit, seconds per turn, starting angle. Two planets per orbit,
 // opposite each other; inner orbits turn faster, like a real system.
 const ORBITS = [
-  { r: 0.4, period: 160, phase: 0.5 },
-  { r: 0.7, period: 250, phase: 2.1 },
+  { r: 0.36, period: 160, phase: 0.5 },
+  { r: 0.67, period: 250, phase: 2.1 },
   { r: 1, period: 360, phase: 3.4 },
 ]
 const PLANE_TILT = (-9 * Math.PI) / 180 // the whole plane leans a little
@@ -37,6 +37,7 @@ export function OrbitLinks() {
   const stageRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLLIElement | null)[]>([])
   const ringRefs = useRef<(SVGEllipseElement | null)[]>([])
+  const sunRef = useRef<HTMLAnchorElement>(null)
   const hold = useRef(false)
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export function OrbitLinks() {
       k = Math.max(0.5, Math.min(1, w / 1200))
       const edge = 60 * k // room for the circles at the ends
       // Spread out, but kept on screen.
-      R = Math.min(w / 2 - edge - 8, (h / 2 - edge) / squash, 540 * k)
+      R = Math.min(w / 2 - edge - 8, (h / 2 - edge) / squash, 660 * k)
       ORBITS.forEach((o, i) => {
         const ring = ringRefs.current[i]
         if (!ring) return
@@ -93,28 +94,43 @@ export function OrbitLinks() {
     let rate = 1
     let seenAt = -1
     let last = performance.now()
+    // Intro (after shaahid.in/works): the sun first, then the orbit lines, then the circles one by
+    // one, each sweeping in along a spiral from outside its orbit and settling into place.
+    const clamp = (v: number) => Math.max(0, Math.min(1, v))
+    const since = (now: number, delay: number, dur: number) => (reduce ? 1 : seenAt < 0 ? 0 : clamp((now - seenAt - delay) / dur))
     const place = (now: number) => {
+      const sun = sunRef.current
+      if (sun) {
+        const q = 1 - Math.pow(1 - since(now, 0, 700), 3)
+        sun.style.opacity = String(q)
+        sun.style.scale = q < 1 ? String(0.6 + 0.4 * q) : '' // then hover can scale it
+      }
+      ringRefs.current.forEach((ring, i) => {
+        if (!ring) return
+        const q = 1 - Math.pow(1 - since(now, 150 + i * 120, 1000), 3)
+        ring.style.opacity = String(q)
+        ring.setAttribute('transform', `scale(${0.82 + 0.18 * q})`) // about the orbit's centre
+      })
       PLANETS.forEach((p, i) => {
         const el = itemRefs.current[i]
         if (!el) return
         const o = ORBITS[p.orbit]
         const second = PLANETS.findIndex((q) => q.orbit === p.orbit) !== i
-        const a = o.phase + (second ? Math.PI : 0) + (t / o.period) * Math.PI * 2
-        const ex = Math.cos(a) * R * o.r
-        const ey = Math.sin(a) * R * o.r * squash
+        const q = since(now, 450 + i * 140, 1700)
+        const e = 1 - Math.pow(1 - q, 4) // fast in, long settle
+        const a = o.phase + (second ? Math.PI : 0) + (t / o.period) * Math.PI * 2 - (1 - e) * 2.3
+        const r = R * o.r * (1 + (1 - e) * 0.9)
+        const ex = Math.cos(a) * r
+        const ey = Math.sin(a) * r * squash
         const x = ex * cos - ey * sin + lx
         const y = ex * sin + ey * cos + ly
         const depth = (Math.sin(a) + 1) / 2 // 0 behind, 1 in front
         const size = Math.max(p.size * k, labelW[i] + (narrow ? 12 : 26))
-        const s = narrow ? 0.7 + 0.22 * depth : 0.74 + 0.26 * depth
-        // Arrive one by one when the section first shows.
-        const since = seenAt < 0 ? 0 : (now - seenAt - i * 80) / 900
-        const show = reduce ? 1 : Math.max(0, Math.min(1, since))
-        const ease = 1 - Math.pow(1 - show, 3)
+        const s = (narrow ? 0.7 + 0.22 * depth : 0.74 + 0.26 * depth) * (0.55 + 0.45 * e)
         el.style.width = `${size}px`
         el.style.height = `${size}px`
-        el.style.transform = `translate3d(${x - size / 2}px, ${y - size / 2 + (1 - ease) * 24}px, 0) scale(${s})`
-        el.style.opacity = String(ease)
+        el.style.transform = `translate3d(${x - size / 2}px, ${y - size / 2}px, 0) scale(${s})`
+        el.style.opacity = String(clamp(q * 3))
         el.style.filter = `brightness(${0.72 + 0.28 * depth})`
         // In front of the "up" circle (z 50) only on the near half.
         el.style.zIndex = String(Math.round(depth * 100))
@@ -144,13 +160,17 @@ export function OrbitLinks() {
       cancelAnimationFrame(raf)
     }
     let seen = false
-    const io = new IntersectionObserver(([e]) => {
-      seen = e.isIntersecting
-      if (seen && seenAt < 0) seenAt = performance.now()
+    const io = new IntersectionObserver(
+      ([e]) => {
+        seen = e.isIntersecting
+        // The intro starts once a good part of the system is on screen.
+        if (e.intersectionRatio >= 0.35 && seenAt < 0) seenAt = performance.now()
       if (reduce) return place(performance.now())
-      if (seen && !document.hidden) start()
-      else stop()
-    })
+        if (seen && !document.hidden) start()
+        else stop()
+      },
+      { threshold: [0, 0.35] },
+    )
     io.observe(stage)
     const onVis = () => (document.hidden || !seen || reduce ? stop() : start())
     document.addEventListener('visibilitychange', onVis)
@@ -169,10 +189,10 @@ export function OrbitLinks() {
     'grid size-full place-items-center rounded-full text-center font-mono text-[10px] lowercase tracking-[0.02em] outline-none transition-[scale,background-color,color,border-color] duration-300 hover:scale-[1.08] focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-bg md:text-[13px]'
 
   return (
-    <section id="links" aria-label="Links" className={cn('pb-[14vh] pt-[17vh]', GUTTER)}>
+    <section id="links" aria-label="Links" className={cn('overflow-x-clip pb-[14vh] pt-[17vh]', GUTTER)}>
       <div
         ref={stageRef}
-        className="relative mx-auto h-[min(74vh,42rem)] w-full max-w-[84rem] max-md:h-[min(110vw,28rem)]"
+        className="relative mx-auto h-[min(84vh,48rem)] w-full max-w-[90rem] max-md:h-[min(110vw,28rem)]"
         onPointerOver={(e) => {
           if ((e.target as HTMLElement).closest('li a')) hold.current = true
         }}
@@ -195,6 +215,7 @@ export function OrbitLinks() {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={1}
+                opacity={0}
                 className="text-fg/[0.13]"
               />
             ))}
@@ -203,7 +224,9 @@ export function OrbitLinks() {
 
         {/* The sun: back to the top. */}
         <a
+          ref={sunRef}
           href="#top"
+          style={{ opacity: 0 }}
           data-cursor="link"
           aria-label="Back to the top"
           className={cn(
