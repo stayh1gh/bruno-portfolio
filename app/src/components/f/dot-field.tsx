@@ -43,7 +43,7 @@ const vertex = /* glsl */ `
     vec2 s = vp + aCenter * f / z;
 
     lum *= 0.75 + 0.25 * sin(uTime * (0.6 + rnd * 1.8) + rnd * 50.0);
-    lum *= smoothstep(1.0, 0.86, z) * (0.6 + 1.2 * near * near); // fade in far away, brighter close
+    lum *= smoothstep(1.0, 0.86, z) * (0.9 + 1.0 * near * near); // fade in far away, brighter close
 
     // Dots drift away from the cursor.
     vec2 md = s - uMouse;
@@ -57,7 +57,7 @@ const vertex = /* glsl */ `
     s = mix(uView * 0.5, s, out_);
 
     gl_Position = vec4(s.x / uView.x * 2.0 - 1.0, 1.0 - s.y / uView.y * 2.0, 0.0, 1.0);
-    gl_PointSize = uDot * aMeta.z * uDpr * (0.55 + 1.9 * near * near) * 2.6;
+    gl_PointSize = uDot * aMeta.z * uDpr * (0.75 + 1.7 * near * near) * 2.6;
     vA = lum * smoothstep(0.0, 0.25, b);
   }
 `
@@ -72,7 +72,7 @@ function build(vw: number, vh: number) {
   const sx = (vw / short) * 1.05
   const sy = (vh / short) * 1.05
 
-  const stars = Math.round((vw * vh) / 750)
+  const stars = Math.round((vw * vh) / 420)
   for (let i = 0; i < stars; i++) {
     const big = rand() < 0.1
     center.push((rand() * 2 - 1) * sx, (rand() * 2 - 1) * sy)
