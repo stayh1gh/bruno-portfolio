@@ -1,4 +1,4 @@
-# Handoff — portfolio motion redesign (updated 2026-11-26, evening)
+# Handoff — portfolio motion redesign (updated 2026-12-01)
 
 Current state: **Option D** (dot astronaut) on `claude/motion-redesign` (draft PR stayh1gh/bruno-portfolio#1),
 also saved as the snapshot branch `claude/portfolio-option-d`.
@@ -14,7 +14,8 @@ Everything is committed and pushed. Never merge to `main` without Bruno.
 | Snapshot: illustrated astronaut + astronaut avatar + simple timeline ("Option C") | branch `claude/portfolio-option-c` (`629275a`) |
 | Snapshot: dot astronaut on a grainy background ("Option D") | branch `claude/portfolio-option-d` |
 | Snapshot: dot astronaut + dot space, cold palette, statement section, drifting Featured Work row ("Option E") | branch `claude/portfolio-option-e` |
-| Snapshot: four clean sections, giant type, two flavours F1 Orbit / F2 Type ("Option F", current) | branch `claude/portfolio-option-f` |
+| Snapshot: four clean sections, giant type, two flavours F1 Orbit / F2 Type ("Option F", first pass) | branch `claude/portfolio-option-f` |
+| Option F following Bruno's Figma 153:1994 (typing hero, centred About, captioned cards): current | branch `claude/motion-redesign` (also `claude/portfolio-option-f2`) |
 | App | `app/` (React 19 + Vite + Tailwind v4 + Motion + Lenis + three.js) |
 | Design | Figma "Bruno — Portfolio 2026" (`Pzut3K1Rp04QZwguSdJLUK`), Direction B, cards at node `9:297` |
 | Local worktree (Bruno's Mac) | `personal/portfolio-worktrees/motion-redesign`; the root portfolio checkout is on another branch with uncommitted work, don't touch it |
@@ -26,6 +27,25 @@ cd app
 npm install
 npm run dev -- --port 4185
 ```
+
+## Where we stopped (2026-12-01)
+
+Bruno is continuing from another account, which has the **MotionSites MCP** connected (this one
+could not connect it). The page on `claude/motion-redesign` is Option F, F2 Type flavour, following
+his Figma frame `153:1994`. Next step was presumably to use MotionSites for references or motion.
+
+Running locally (Bruno's Mac): Option F `npm --prefix app run dev -- --port 4185`. Earlier options
+have their own worktrees under `portfolio-worktrees/` (option-a 4186, option-b 4187, option-c 4188,
+option-e 4189), launch configs in `/Volumes/External Drive/.claude/launch.json`.
+
+Figma (file `Pzut3K1Rp04QZwguSdJLUK`, page "Chomp · Portfolio redesign"): Bruno's Option F frame
+`153:1994`; my Option F screens + components in section "Flows & states" (`4:28`); Option E screens
+in section "Option E · Dot astronaut (previous)" (`159:692`). Display text there uses Lexend Deca as
+a stand-in for Tosh (not available in Figma). Figma can't decode WebP uploads: convert first.
+
+Open items: Bruno's own copy is in for hero/About; project lines + years on cards (Chomp year is a
+guess); hero weight is Tosh regular (frame shows medium; Tosh has only 400/700); project videos
+later; remove unused Option E components from `src/components` once Option F is final.
 
 ## What the page is now (Option F, 2026-11-30)
 
