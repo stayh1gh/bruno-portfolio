@@ -56,9 +56,9 @@ export function Contact() {
           href={`mailto:${CONTACT_EMAIL}`}
           aria-label={`Let’s talk: email ${CONTACT_EMAIL}`}
           data-cursor="link"
-          className="group/talk block font-display tracking-[-0.035em] text-fg outline-none transition-colors duration-500 [font-stretch:82%] hover:text-accent-2 focus-visible:text-accent-2"
+          className="group/talk block font-display tracking-[-0.025em] text-fg outline-none transition-colors duration-500 hover:text-accent-2 focus-visible:text-accent-2"
         >
-          <FitLine text="Let’s talk" show={show} react weight={560} />
+          <FitLine text="Let’s talk" show={show} react />
         </a>
 
         <div className="mt-[max(1.6vw,1.1rem)] flex flex-col gap-4 border-t border-line pt-5 text-[15px] md:flex-row md:items-center md:justify-between">

@@ -49,8 +49,11 @@ one again. The working branch now has only F2. F1 Orbit (a dot spiral galaxy in 
 toward the cursor; projects circling on a tilted ring, `orbit.tsx`) and the on-page switch were
 removed here and live on in the `claude/portfolio-option-f` snapshot (`/` there is F1, `/?v=2` F2).
 
-- **Type**: display face Bricolage Grotesque Variable (`--font-display`, weight 200–800, width
-  75–100%) for the big lines; Geist for text. Palette unchanged (cold blue-black `#06080c`, text
+- **Type**: display face **Tosh A** from Bruno's Adobe Fonts kit (`https://use.typekit.net/wfa3mkg.css`,
+  linked in `index.html`; weights 400 and 700 only; the kit also has Tosh B, a little narrower, and
+  Lexend Deca) as `--font-display` for the big lines; Geist for text. Tried before, on 2026-12-01:
+  Bricolage Grotesque Variable, then Lexend Deca. The hero's cursor effect snaps letters between
+  the face's two weights (`weights` prop on `FitLine`). Palette unchanged (cold blue-black `#06080c`, text
   `#e8eef8`, accent `#5b86ff` used sparingly).
 - **Loader** (`f/loader.tsx`): one dot counting to 100 (about 1.5s, a blink on later visits in the
   tab; waits for the display font). When it finishes, `go` flips in `App.tsx`.

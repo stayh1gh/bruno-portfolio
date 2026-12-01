@@ -17,7 +17,7 @@ export function Hero({ go }: { go: boolean }) {
   })
 
   return (
-    <section id="top" aria-label="Intro" className={cn('relative flex h-svh min-h-[32rem] flex-col justify-end pb-5 md:pb-7', GUTTER)}>
+    <section id="top" aria-label="Intro" className={cn('relative flex h-svh min-h-[32rem] flex-col justify-end pb-[max(1.75rem,3.4vw)]', GUTTER)}>
       <div className="flex flex-col gap-3 pb-[max(1.4vw,0.9rem)] md:flex-row md:items-end md:justify-between md:gap-12">
         <motion.p {...rise(0.55)} className="max-w-[27rem] text-[16px] leading-[1.5] text-muted md:text-[18px] [text-wrap:pretty]">
           {HERO.blurb}
@@ -28,13 +28,13 @@ export function Hero({ go }: { go: boolean }) {
         </motion.p>
       </div>
 
-      <h1 className="font-display tracking-[-0.035em] text-fg [font-stretch:82%]">
+      <h1 className="font-display tracking-[-0.025em] text-fg">
         <span className="sr-only">
           {HERO.name}, {HERO.role}
         </span>
         <span aria-hidden>
-          <FitLine text={HERO.name} show={go} delay={0.12} react weight={560} />
-          <FitLine text={HERO.role} show={go} delay={0.22} react weight={560} className="mt-[0.6vw] text-muted" />
+          <FitLine text={HERO.name} show={go} delay={0.12} react />
+          <FitLine text={HERO.role} show={go} delay={0.22} react className="mt-[0.6vw] text-muted" />
         </span>
       </h1>
     </section>

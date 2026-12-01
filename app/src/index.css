@@ -3,14 +3,16 @@
 @import '@fontsource-variable/geist-mono';
 @import '@fontsource/instrument-serif/400.css';
 @import '@fontsource/instrument-serif/400-italic.css';
-@import '@fontsource-variable/bricolage-grotesque/standard.css';
 
 @theme inline {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
-  /* Option F display face: big headlines only. Variable weight (200–800) and width (75–100%). */
-  --font-display: 'Bricolage Grotesque Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Option F display face, big headlines only: Tosh A from Adobe Fonts (the kit is linked in
+     index.html), two weights, 400 and 700. The kit also has Tosh B (a little narrower) and Lexend
+     Deca. Tried before: Bricolage Grotesque Variable (its npm package is still installed), Lexend
+     Deca. */
+  --font-display: 'tosh-a', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-fg: var(--fg);

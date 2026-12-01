@@ -23,7 +23,7 @@ export function Loader({ onDone }: { onDone: () => void }) {
     const t0 = performance.now()
     let fonts = false
     // Ask for the display face by name: `fonts.ready` alone can resolve before it has been requested.
-    Promise.all([document.fonts.load('600 100px "Bricolage Grotesque Variable"', 'Bruno'), document.fonts.ready])
+    Promise.all([document.fonts.load('700 100px "tosh-a"', 'Bruno'), document.fonts.ready])
       .then(() => (fonts = true))
       .catch(() => (fonts = true))
     let raf = 0

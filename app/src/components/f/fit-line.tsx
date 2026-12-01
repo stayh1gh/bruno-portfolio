@@ -12,6 +12,8 @@ type Props = {
   react?: boolean
   /** Resting font weight. */
   weight?: number
+  /** The weights the face actually has; the cursor effect snaps to these. */
+  weights?: number[]
   className?: string
 }
 
@@ -20,10 +22,11 @@ type Props = {
  * It measures the text at a known size and scales the font to fit; it re-fits on resize and once
  * the web font has loaded.
  *
- * With `react`, each letter's weight follows the cursor (the typeface is variable). Every letter
- * keeps the box it had at rest, so the line never reflows while the weights change.
+ * With `react`, each letter's weight follows the cursor, stepping between the weights the face
+ * has (`weights`). Every letter keeps the box it had at rest, so the line never reflows while the
+ * weights change.
  */
-export function FitLine({ text, show, delay = 0, react = false, weight = 600, className }: Props) {
+export function FitLine({ text, show, delay = 0, react = false, weight = 700, weights = [400, 700], className }: Props) {
   const reduce = useReducedMotion()
   const outer = useRef<HTMLSpanElement>(null)
   const inner = useRef<HTMLSpanElement>(null)
@@ -90,10 +93,14 @@ export function FitLine({ text, show, delay = 0, react = false, weight = 600, cl
           const r = l.getBoundingClientRect()
           const d = Math.hypot(pointer.x - (r.left + r.width / 2), pointer.y - (r.top + r.height / 2))
           // Heavy under the cursor, light far from it.
-          target = 300 + 500 * Math.exp(-(d * d) / (2 * reach * reach))
+          const lo = Math.min(...weights)
+          const hi = Math.max(...weights)
+          target = lo + (hi - lo) * Math.exp(-(d * d) / (2 * reach * reach))
         }
         now[i] += (target - now[i]) * k
-        l.style.fontWeight = String(Math.round(now[i]))
+        // Snap to a weight the face has, so the browser never fakes one.
+        const w = weights.reduce((a, b) => (Math.abs(b - now[i]) < Math.abs(a - now[i]) ? b : a))
+        l.style.fontWeight = String(w)
       })
       raf = requestAnimationFrame(frame)
     }
@@ -103,11 +110,11 @@ export function FitLine({ text, show, delay = 0, react = false, weight = 600, cl
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerleave', onLeave)
     }
-  }, [react, reduce, weight, text])
+  }, [react, reduce, weight, weights, text])
 
   return (
     // The padding gives descenders room inside the clip; the negative margin takes it back.
-    <span ref={outer} className={cn('-mb-[0.06em] block overflow-hidden pb-[0.2em] pt-[0.02em]', className)}>
+    <span ref={outer} className={cn('-mb-[0.32em] block overflow-hidden pb-[0.5em] pt-[0.02em]', className)}>
       <motion.span
         ref={inner}
         initial={false}
