@@ -39,7 +39,7 @@ export function AboutF() {
     <section id="about" aria-label="About" className={cn('flex scroll-mt-10 flex-col items-center pb-[16vh] pt-[26vh] text-center', GUTTER)}>
       <p
         ref={statementRef}
-        className="max-w-[58rem] font-display text-[clamp(1.85rem,3.7vw,3.75rem)] font-medium leading-[1.2] tracking-[-0.03em] text-fg [text-wrap:balance]"
+        className="max-w-[74rem] font-display text-[clamp(1.6rem,2.9vw,3rem)] font-normal leading-[1.25] tracking-[-0.03em] text-fg [text-wrap:balance]"
       >
         {words.map((word, i) => (
           <span key={i}>
