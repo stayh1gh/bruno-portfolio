@@ -70,7 +70,7 @@ export function Hero({ go }: { go: boolean }) {
   const phrase = HERO.lines[k]
   return (
     <section id="top" aria-label="Intro" className={cn('relative flex h-svh min-h-[32rem] flex-col justify-end pb-[max(1.75rem,3.4vw)]', GUTTER)}>
-      <motion.p {...rise(0.45)} className="max-w-[36rem] pb-[max(1.6vw,1rem)] text-[16px] leading-[1.5] text-muted md:text-[18px] [text-wrap:pretty]">
+      <motion.p {...rise(0.45)} className="max-w-[40rem] pb-[max(0.5vw,0.375rem)] text-[17px] leading-[1.5] text-muted md:text-[21px] [text-wrap:pretty]">
         {HERO.blurb.map((part) => part.t).join('')}
       </motion.p>
       <h1 ref={box} className="relative font-display font-normal tracking-[-0.035em] text-fg">
