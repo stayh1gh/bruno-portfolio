@@ -7,20 +7,20 @@ import { GUTTER } from './option'
 /**
  * Links, as a small solar system (after shaahid.in's link grid and his orbiting work ring): an
  * "up" circle in the middle that goes back to the top, three tilted orbits drawn as hairlines, and
- * the links as solid pastel circles, two per orbit. Circles behind the middle are smaller and
+ * the links as dark outlined circles that fill white on hover, two per orbit. Circles behind the middle are smaller and
  * dimmer, so the plane reads as tilted. Pointing at (or tabbing to) a circle stops the system; it
  * starts again after. Reduced motion: the circles stay where they start.
  */
-type Planet = { label: string; href: string; external?: boolean; color: string; size: number; orbit: 0 | 1 | 2 }
+type Planet = { label: string; href: string; external?: boolean; size: number; orbit: 0 | 1 | 2 }
 
 const PLANETS: Planet[] = [
   // TODO(Bruno): "designs" has no page of its own yet, so it goes to Featured work for now.
-  { label: 'contact', href: '#contact', color: '#ffd8a8', size: 100, orbit: 0 },
-  { label: 'email', href: `mailto:${CONTACT_EMAIL}`, color: '#ffb3c7', size: 96, orbit: 0 },
-  { label: 'resume', href: LINKS.resume, external: true, color: '#a8dcff', size: 108, orbit: 1 },
-  { label: 'linkedin', href: LINKS.linkedin, external: true, color: '#a9efc9', size: 112, orbit: 1 },
-  { label: 'designs', href: '#work', color: '#c9b8ff', size: 120, orbit: 2 },
-  { label: 'dribbble', href: LINKS.dribbble, external: true, color: '#f1f2a8', size: 106, orbit: 2 },
+  { label: 'contact', href: '#contact', size: 100, orbit: 0 },
+  { label: 'email', href: `mailto:${CONTACT_EMAIL}`, size: 96, orbit: 0 },
+  { label: 'resume', href: LINKS.resume, external: true, size: 108, orbit: 1 },
+  { label: 'linkedin', href: LINKS.linkedin, external: true, size: 112, orbit: 1 },
+  { label: 'designs', href: '#work', size: 120, orbit: 2 },
+  { label: 'dribbble', href: LINKS.dribbble, external: true, size: 106, orbit: 2 },
 ]
 
 // Radius as a share of the outer orbit, seconds per turn, starting angle. Two planets per orbit,
@@ -166,10 +166,10 @@ export function OrbitLinks() {
   }, [reduce])
 
   const circle =
-    'grid size-full place-items-center rounded-full text-center font-mono text-[10px] lowercase tracking-[0.02em] outline-none transition-[scale] duration-300 hover:scale-[1.08] focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-bg md:text-[13px]'
+    'grid size-full place-items-center rounded-full text-center font-mono text-[10px] lowercase tracking-[0.02em] outline-none transition-[scale,background-color,color,border-color] duration-300 hover:scale-[1.08] focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-bg md:text-[13px]'
 
   return (
-    <section id="links" aria-label="Links" className={cn('pb-[14vh] pt-[10vh]', GUTTER)}>
+    <section id="links" aria-label="Links" className={cn('pb-[14vh] pt-[24vh]', GUTTER)}>
       <div
         ref={stageRef}
         className="relative mx-auto h-[min(74vh,42rem)] w-full max-w-[84rem] max-md:h-[min(110vw,28rem)]"
@@ -228,8 +228,7 @@ export function OrbitLinks() {
                 href={p.href}
                 {...(p.external ? { target: '_blank', rel: 'noreferrer' } : {})}
                 data-cursor="link"
-                className={cn(circle, 'text-[#0b0d12]')}
-                style={{ background: p.color }}
+                className={cn(circle, 'border border-fg/[0.16] bg-[#0a0d13] text-fg hover:border-fg hover:bg-fg hover:text-bg focus-visible:bg-fg focus-visible:text-bg')}
               >
                 <span className="whitespace-nowrap">
                   {p.label}
