@@ -10,7 +10,7 @@ import { EXPO, GUTTER } from './option'
  */
 export function Projects() {
   return (
-    <section id="work" aria-label="Featured work" className="scroll-mt-10 pb-[12vh] pt-[10vh]">
+    <section id="work" aria-label="Featured work" className="scroll-mt-10 pb-[12vh] pt-[22vh]">
       <div className={GUTTER}>
         <motion.h2
           initial={{ opacity: 0, y: 24 }}
