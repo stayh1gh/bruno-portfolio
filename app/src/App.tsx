@@ -8,12 +8,11 @@ import { NavF } from './components/f/nav'
 import { Hero } from './components/f/hero'
 import { AboutF } from './components/f/about'
 import { Projects } from './components/f/projects'
-import { OrbitLinks } from './components/f/orbit-links'
 import { Contact } from './components/f/contact'
 
 /**
  * Option F: four sections and nothing else. Hero (name, edge to edge) → Featured work → About (what
- * I do, how I work, where I have worked) → Links (orbiting circles) → Contact. Dark, cold, a quiet field of dot stars
+ * I do, how I work, where I have worked) → Contact. Dark, cold, a quiet field of dot stars
  * behind everything. This is the type-led flavour Bruno chose ("F2 Type"); the other one, "F1
  * Orbit" (a dot galaxy in the hero, projects circling on a ring), is kept on the
  * `claude/portfolio-option-f` branch.
@@ -36,7 +35,6 @@ export default function App() {
         <Hero go={go} />
         <Projects />
         <AboutF />
-        <OrbitLinks />
       </main>
       <Contact />
       <Cursor />
