@@ -7,7 +7,7 @@ import { ChompVisual } from './chomp-visual'
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** How fast the row drifts, in card widths per second (so it feels the same on any screen). */
-const SPEED = 0.035
+const SPEED = 0.022
 const CARD = 'aspect-[16/10] w-[84vw] max-w-[34rem] sm:w-[62vw] sm:max-w-none lg:w-[48vw] lg:max-w-[62rem]'
 const GAP = 36
 
