@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { HERO } from '@/data'
 import { cn } from '@/lib/utils'
 import { EXPO, GUTTER } from './option'
@@ -67,40 +67,52 @@ export function Hero({ go }: { go: boolean }) {
     return () => window.clearInterval(t)
   }, [go, reduce])
 
+  // Scrolling out: the text rises faster than the page and fades, so it leaves through the top
+  // of the screen; the blurb goes a little ahead of the big line.
+  const section = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end start'] })
+  const lineY = useTransform(scrollYProgress, [0, 1], ['0vh', reduce ? '0vh' : '-45vh'])
+  const blurbY = useTransform(scrollYProgress, [0, 1], ['0vh', reduce ? '0vh' : '-18vh'])
+  const fade = useTransform(scrollYProgress, [0.15, 0.75], [1, reduce ? 1 : 0])
+
   const phrase = HERO.lines[k]
   return (
-    <section id="top" aria-label="Intro" className={cn('relative flex h-svh min-h-[32rem] flex-col justify-end pb-[max(1.75rem,3.4vw)]', GUTTER)}>
-      <motion.p {...rise(0.45)} className="max-w-[47rem] pb-[max(0.4vw,0.25rem)] text-[17px] leading-[1.5] text-muted md:text-[21px] [text-wrap:balance]">
-        {HERO.blurb.map((part) => part.t).join('')}
-      </motion.p>
-      <h1 ref={box} className="relative font-display font-normal tracking-[-0.035em] text-fg">
-        <span className="sr-only">{HERO.name}: {HERO.lines.slice(1).join(', ')}</span>
-        {/* Invisible ruler used to size the line, in a zero-size box so it never widens the page. */}
-        <span aria-hidden className="pointer-events-none absolute left-0 top-0 size-0 overflow-hidden">
-          <span ref={probe} className="invisible block w-max whitespace-nowrap text-[200px]" />
-        </span>
-        {/* A clipped window, tall enough for descenders. */}
-        <span
-          aria-hidden
-          className="pointer-events-none relative block overflow-hidden whitespace-nowrap leading-[1.32]"
-          // Pulled up over the empty space above the letters (the window is tall for descenders),
-          // so the line sits close under the blurb.
-          style={{ fontSize: size || undefined, height: '1.32em', marginTop: '-0.2em' }}
-        >
-          <AnimatePresence initial mode="wait">
-            <motion.span
-              key={phrase}
-              className="absolute inset-x-0 top-0 block"
-              variants={phraseV}
-              initial="hidden"
-              animate={go ? 'shown' : 'hidden'}
-              exit="gone"
-            >
-              {phrase}
-            </motion.span>
-          </AnimatePresence>
-        </span>
-      </h1>
+    <section ref={section} id="top" aria-label="Intro" className={cn('relative flex h-svh min-h-[32rem] flex-col justify-end pb-[max(1.75rem,3.4vw)]', GUTTER)}>
+      <motion.div style={{ y: lineY, opacity: fade }}>
+        <motion.div style={{ y: blurbY }}>
+          <motion.p {...rise(0.45)} className="max-w-[47rem] pb-[max(0.4vw,0.25rem)] text-[17px] leading-[1.5] text-muted md:text-[21px] [text-wrap:balance]">
+            {HERO.blurb.map((part) => part.t).join('')}
+          </motion.p>
+        </motion.div>
+        <h1 ref={box} className="relative font-display font-normal tracking-[-0.035em] text-fg">
+          <span className="sr-only">{HERO.name}: {HERO.lines.slice(1).join(', ')}</span>
+          {/* Invisible ruler used to size the line, in a zero-size box so it never widens the page. */}
+          <span aria-hidden className="pointer-events-none absolute left-0 top-0 size-0 overflow-hidden">
+            <span ref={probe} className="invisible block w-max whitespace-nowrap text-[200px]" />
+          </span>
+          {/* A clipped window, tall enough for descenders. */}
+          <span
+            aria-hidden
+            className="pointer-events-none relative block overflow-hidden whitespace-nowrap leading-[1.32]"
+            // Pulled up over the empty space above the letters (the window is tall for descenders),
+            // so the line sits close under the blurb.
+            style={{ fontSize: size || undefined, height: '1.32em', marginTop: '-0.2em' }}
+          >
+            <AnimatePresence initial mode="wait">
+              <motion.span
+                key={phrase}
+                className="absolute inset-x-0 top-0 block"
+                variants={phraseV}
+                initial="hidden"
+                animate={go ? 'shown' : 'hidden'}
+                exit="gone"
+              >
+                {phrase}
+              </motion.span>
+            </AnimatePresence>
+          </span>
+        </h1>
+      </motion.div>
     </section>
   )
 }
