@@ -16,7 +16,7 @@ export function Projects() {
   const rowRef = useRef<HTMLDivElement>(null)
   const shown = useInView(rowRef, { once: true, margin: '-8% 0px' })
   return (
-    <section id="work" aria-label="Featured work" className="scroll-mt-10 pb-[18vh] pt-[22vh]">
+    <section id="work" aria-label="Featured work" className="scroll-mt-10 overflow-x-clip pb-[18vh] pt-[22vh]">
       <div className={GUTTER}>
         <motion.h2
           initial={{ opacity: 0, x: 80 }}

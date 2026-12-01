@@ -189,7 +189,7 @@ export function OrbitLinks() {
     'grid size-full place-items-center rounded-full text-center font-mono text-[10px] lowercase tracking-[0.02em] outline-none transition-[scale,background-color,color,border-color] duration-300 hover:scale-[1.08] focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-4 focus-visible:ring-offset-bg md:text-[13px]'
 
   return (
-    <section id="links" aria-label="Links" className={cn('overflow-x-clip pb-[4vh] pt-[14vh]', GUTTER)}>
+    <section id="links" aria-label="Links" className={cn('overflow-x-clip pb-[12vh] pt-[14vh]', GUTTER)}>
       <div
         ref={stageRef}
         className="relative mx-auto h-[min(64vh,36rem)] w-full max-w-[72rem] max-md:h-[min(96vw,24rem)]"
