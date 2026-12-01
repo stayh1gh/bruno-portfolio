@@ -29,7 +29,33 @@ npm install
 npm run dev -- --port 4185
 ```
 
-## Where we stopped (2026-12-01, evening)
+## Where we stopped (2026-12-01, night)
+
+Everything is committed and pushed on `claude/motion-redesign` (also snapshot branch
+`claude/portfolio-option-f4`). Dev server: launch config `portfolio-motion-redesign-4190`, **port 4190**
+(in `/Volumes/External Drive/.claude/launch.json`). An old Vite (pid 23985) may still hold 4185;
+`kill 23985` frees it.
+
+Changes since the evening stop:
+- **Links planet system** (`f/orbit-links.tsx`): smaller overall (planets 80–100px, sun 68px, 46px on
+  phones); stage `min(64vh,36rem)`. Gap to Contact back to the evening size (`pb-[12vh]`).
+- **Featured work**: dragging no longer makes cards slide in late (one row-level `useInView` instead
+  of one per card); the section clips horizontally so the heading's slide-in can't widen the page.
+  Hovering a card dims the others (`.drift-row` rules in `index.css`; off while dragging).
+- **Contact** (`f/contact.tsx`): back to the big full-width "Let's talk" (`FitLine`, letters react to
+  the cursor) with a thick custom arrow at the end; the whole line is the mailto link. The "Contact me"
+  button is gone. "© 2026 Bruno Paradas" is right-aligned.
+- **Hover sound** (`lib/hover-sound.ts`): soft two-note tick (Web Audio, no file) when the mouse
+  enters a link or button, after shaahid.in. Works only after the first click/key press.
+- **Sound control** (`components/sound-toggle.tsx`, mounted in `App.tsx`): moved from the nav to a
+  fixed pill in the bottom-left. Hover/focus slides out a volume slider + number; the level is saved
+  (`sound-volume` in localStorage, default 0.6) and drives both music (`lib/music.ts`) and the tick.
+  0 mutes; unmuting at 0 restores 60. Not checked on phones (no hover there: tap only mutes).
+
+Still open: Bruno hasn't heard the hover sound yet (may want it louder/softer/different); Dribbble
+URL and "designs" page; Chomp's year; project videos; unused Option E components.
+
+## Earlier stop (2026-12-01, evening)
 
 Everything below is committed and pushed (`claude/motion-redesign`, snapshot `claude/portfolio-option-f3`).
 Dev server: launch config `portfolio-motion-redesign`, port 4185. Page order: hero → Featured work →
