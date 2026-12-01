@@ -3,7 +3,7 @@ import { motion, useInView } from 'motion/react'
 import { CONTACT_EMAIL, LINKS } from '@/data'
 import { cn } from '@/lib/utils'
 import { FitLine } from './fit-line'
-import { EXPO, GUTTER } from './option'
+import { EXPO, GUTTER, OPTION } from './option'
 
 /**
  * Last section: one invitation, as big as the name on the first screen. The giant line is the
@@ -56,9 +56,9 @@ export function Contact() {
           href={`mailto:${CONTACT_EMAIL}`}
           aria-label={`Let’s talk: email ${CONTACT_EMAIL}`}
           data-cursor="link"
-          className="group/talk block font-display tracking-[-0.035em] text-fg outline-none transition-colors duration-500 hover:text-accent-2 focus-visible:text-accent-2"
+          className={cn('group/talk block font-display tracking-[-0.035em] text-fg outline-none transition-colors duration-500 hover:text-accent-2 focus-visible:text-accent-2', OPTION === 2 && '[font-stretch:82%]')}
         >
-          <FitLine text="Let’s talk" show={show} weight={620} />
+          <FitLine text="Let’s talk" show={show} react={OPTION === 2} weight={OPTION === 2 ? 560 : 620} />
         </a>
 
         <div className="mt-[max(1.6vw,1.1rem)] flex flex-col gap-4 border-t border-line pt-5 text-[15px] md:flex-row md:items-center md:justify-between">

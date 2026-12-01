@@ -4,7 +4,8 @@ import { useReducedMotion } from 'motion/react'
 import { DOT_BLENDING, DOT_COLOR, DOT_FRAGMENT, seeded } from '../dots'
 
 /**
- * The space behind the page, in dots: a sparse field of stars and one spiral galaxy in the hero. A fixed full-screen canvas behind all the content (one WebGL draw call).
+ * The space behind Option F, in dots: a sparse field of stars and, in F1, one spiral galaxy in
+ * the hero. A fixed full-screen canvas behind all the content (one WebGL draw call).
  *
  * - Intro: when `go` turns true every dot bursts out of the centre of the screen (where the
  *   loader's single dot was) to its place.
@@ -69,7 +70,7 @@ const vertex = /* glsl */ `
   }
 `
 
-function build(vw: number, vh: number) {
+function build(vw: number, vh: number, withGalaxy: boolean) {
   const center: number[] = []
   const local: number[] = []
   const meta: number[] = []
@@ -86,7 +87,7 @@ function build(vw: number, vh: number) {
     meta.push(0, big ? 0.7 + rand() * 0.3 : 0.2 + rand() * 0.35, big ? 1.2 + rand() * 0.7 : small(), rand())
   }
 
-  {
+  if (withGalaxy) {
     // Upper right of the hero on wide screens, upper middle on narrow ones: clear of the headline.
     const wide = vw >= 1024
     const g = wide ? { x: vw * 0.68, y: vh * 0.36, r: Math.min(vw * 0.25, vh * 0.4) } : { x: vw * 0.56, y: vh * 0.3, r: Math.min(vw * 0.44, vh * 0.26) }
@@ -128,7 +129,7 @@ function build(vw: number, vh: number) {
   return { geo, wrap }
 }
 
-export function DotField({ go }: { go: boolean }) {
+export function DotField({ galaxy, go }: { galaxy: boolean; go: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const reduce = !!useReducedMotion()
   const goRef = useRef(go)
@@ -179,7 +180,7 @@ export function DotField({ go }: { go: boolean }) {
       uniforms.uDot.value = vw >= 1024 ? 2.4 : 2
       if (vw === built.vw && Math.abs(vh - built.vh) < 150) return
       Object.assign(built, { vw, vh })
-      const b = build(vw, vh)
+      const b = build(vw, vh, galaxy)
       points.geometry.dispose()
       points.geometry = b.geo
       uniforms.uWrap.value = b.wrap
@@ -259,7 +260,7 @@ export function DotField({ go }: { go: boolean }) {
       material.dispose()
       renderer.dispose()
     }
-  }, [reduce])
+  }, [reduce, galaxy])
 
   return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 -z-10 size-full" />
 }

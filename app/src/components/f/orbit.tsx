@@ -13,7 +13,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const TURN_S = 70
 
 /**
- * The projects: the six of them circle slowly on a tilted ring, like bodies in orbit (after the
+ * F1's projects: the six of them circle slowly on a tilted ring, like bodies in orbit (after the
  * "work section" experiment on shaahid.in). Whatever is nearest the viewer is big and sharp; the
  * far side of the ring is small and dim. The project in front is named underneath.
  *
