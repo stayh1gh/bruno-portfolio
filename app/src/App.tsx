@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MotionConfig, useReducedMotion } from 'motion/react'
 import { Cursor } from './components/cursor'
+import { SoundToggle } from './components/sound-toggle'
 import { startSmoothScroll } from './lib/smooth-scroll'
 import { DotField } from './components/f/dot-field'
 import { Loader } from './components/f/loader'
@@ -39,6 +40,7 @@ export default function App() {
         <OrbitLinks />
       </main>
       <Contact />
+      <SoundToggle />
       <Cursor />
     </MotionConfig>
   )

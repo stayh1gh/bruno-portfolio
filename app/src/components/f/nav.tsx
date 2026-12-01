@@ -5,11 +5,11 @@ import { cn } from '@/lib/utils'
 import { Button, Glare } from '../ui/button'
 import { TextRoll } from '../fx/text-roll'
 import { Magnetic } from '../fx/magnetic'
-import { SoundToggle } from '../sound-toggle'
 import { EXPO, GUTTER } from './option'
 
 /**
- * Top bar: the wordmark, two in-page links, the music button and the contact button.
+ * Top bar: the wordmark, two in-page links and the contact button. (The sound control sits in the
+ * bottom-left corner: sound-toggle.tsx, mounted in App.)
  * It appears with the page. It has no background, so instead of sitting on top of the content it
  * slides away while you scroll down and comes back as soon as you scroll up.
  */
@@ -42,7 +42,6 @@ export function NavF({ go }: { go: boolean }) {
           <a href="#about" className={cn(link, 'max-sm:hidden')}>
             <TextRoll>About</TextRoll>
           </a>
-          <SoundToggle inline />
           <Magnetic className="ml-1.5 inline-flex md:ml-2">
             <Button asChild size="sm">
               <a href={`mailto:${CONTACT_EMAIL}`}>

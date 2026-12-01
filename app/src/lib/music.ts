@@ -2,10 +2,11 @@
 // tap or key press (scrolling doesn't count), so it starts on the visitor's first
 // interaction. It follows the corner music toggle.
 // The track file (public/audio/background.mp3) is kept out of git; without it this is silent.
-import { onSoundChange, soundEnabled } from './sound-pref'
+import { onSoundChange, onVolumeChange, soundEnabled, soundVolume } from './sound-pref'
 
 const SRC = '/audio/background.mp3'
-const VOLUME = 0.08 // quiet, in the background
+const VOLUME = 0.13 // at full slider; quiet, in the background (about 0.08 at the default level)
+const level = () => VOLUME * soundVolume()
 const START = 23 // seconds into the track
 
 let audio: HTMLAudioElement | null = null
@@ -42,7 +43,7 @@ function play() {
   }
   audio
     .play()
-    .then(() => fadeTo(VOLUME, 2500))
+    .then(() => fadeTo(level(), 2500))
     .catch(() => {})
 }
 
@@ -59,10 +60,17 @@ export function unlockMusic() {
 /** Wire up the triggers once: the toggle and tab visibility. */
 export function setupMusic() {
   const offToggle = onSoundChange((on) => (on ? play() : pause()))
+  // The slider: follow it at once while playing.
+  const offVolume = onVolumeChange(() => {
+    if (!audio || audio.paused || !soundEnabled()) return
+    cancelAnimationFrame(fade)
+    audio.volume = level()
+  })
   const onVis = () => (document.hidden ? pause() : play())
   document.addEventListener('visibilitychange', onVis)
   return () => {
     offToggle()
+    offVolume()
     document.removeEventListener('visibilitychange', onVis)
   }
 }

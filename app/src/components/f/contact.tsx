@@ -59,7 +59,8 @@ export function Contact() {
         </a>
 
         <div className="mt-[max(1.6vw,1.1rem)] border-t border-line pt-5">
-          <p className="text-[13px] text-subtle">© 2026 Bruno Paradas</p>
+          {/* On the right: the sound control sits in the bottom-left corner. */}
+          <p className="text-right text-[13px] text-subtle">© 2026 Bruno Paradas</p>
         </div>
       </div>
     </footer>

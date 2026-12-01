@@ -3,10 +3,10 @@
 // little higher, through a gentle low-pass so it never sounds sharp. Quiet by design.
 // It follows the corner sound toggle, and, like the music, it can only start after the visitor's
 // first click, tap or key press (browsers block audio before that).
-import { soundEnabled } from './sound-pref'
+import { soundEnabled, soundVolume } from './sound-pref'
 
 const TARGETS = 'a[href], button, [role="button"]'
-const VOLUME = 0.32
+const VOLUME = 0.53 // at full slider (about 0.32 at the default level)
 const GAP_MS = 70 // ignore hovers closer together than this, so sweeping over a row stays calm
 
 let ctx: AudioContext | null = null
@@ -28,13 +28,13 @@ function note(c: AudioContext, out: AudioNode, at: number, from: number, to: num
 }
 
 export function playHoverTick() {
-  if (!ctx || ctx.state !== 'running' || !soundEnabled() || document.hidden) return
+  if (!ctx || ctx.state !== 'running' || !soundEnabled() || !soundVolume() || document.hidden) return
   const now = performance.now()
   if (now - lastAt < GAP_MS) return
   lastAt = now
   const t = ctx.currentTime
   const master = ctx.createGain()
-  master.gain.value = VOLUME
+  master.gain.value = VOLUME * soundVolume()
   const soften = ctx.createBiquadFilter()
   soften.type = 'lowpass'
   soften.frequency.value = 2200
