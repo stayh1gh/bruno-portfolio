@@ -68,6 +68,7 @@ export function Drift({
   gap = GAP,
   inset = GAP,
   render = (p, i) => <ProjectImage project={p} index={i} float />,
+  active = true,
 }: {
   /** Size classes for each card. */
   cardClass?: string
@@ -76,8 +77,12 @@ export function Drift({
   /** Where the first visible card starts, px from the left edge. */
   inset?: number
   render?: (p: Project, i: number) => React.ReactNode
+  /** Hold the row still until this turns true (it still lays the cards out). */
+  active?: boolean
 } = {}) {
   const rowRef = useRef<HTMLUListElement>(null)
+  const activeRef = useRef(active)
+  const kick = useRef<() => void>(() => {})
   const cardRefs = useRef<(HTMLLIElement | null)[]>([])
   const hover = useRef(false)
 
@@ -176,7 +181,7 @@ export function Drift({
     row.addEventListener('dragstart', noNativeDrag)
 
     const start = () => {
-      if (running) return
+      if (running || !activeRef.current) return
       running = true
       last = performance.now()
       raf = requestAnimationFrame(frame)
@@ -194,6 +199,8 @@ export function Drift({
     io.observe(row)
     const onVis = () => (document.hidden || !seen ? stop() : start())
     document.addEventListener('visibilitychange', onVis)
+    kick.current = onVis
+    place()
     return () => {
       stop()
       io.disconnect()
@@ -207,6 +214,11 @@ export function Drift({
       row.removeEventListener('dragstart', noNativeDrag)
     }
   }, [gap, inset])
+
+  useEffect(() => {
+    activeRef.current = active
+    kick.current()
+  }, [active])
 
   return (
     <ul

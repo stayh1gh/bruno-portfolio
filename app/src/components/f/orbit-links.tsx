@@ -7,7 +7,7 @@ import { GUTTER } from './option'
 /**
  * Links, as a small solar system (after shaahid.in's link grid and his orbiting work ring): an
  * "up" circle in the middle that goes back to the top, three tilted orbits drawn as hairlines, and
- * the links as dark outlined circles that fill white on hover, two per orbit. Circles behind the middle are smaller and
+ * the links as dark outlined circles that fill white on hover, two or three per orbit. Circles behind the middle are smaller and
  * dimmer, so the plane reads as tilted. Pointing at (or tabbing to) a circle stops the system; it
  * starts again after. Reduced motion: the circles stay where they start.
  */
@@ -21,10 +21,11 @@ const PLANETS: Planet[] = [
   { label: 'linkedin', href: LINKS.linkedin, external: true, size: 94, orbit: 1 },
   { label: 'designs', href: '#work', size: 100, orbit: 2 },
   { label: 'dribbble', href: LINKS.dribbble, external: true, size: 88, orbit: 2 },
+  { label: 'about', href: '#about', size: 82, orbit: 2 },
 ]
 
-// Radius as a share of the outer orbit, seconds per turn, starting angle. Two planets per orbit,
-// opposite each other; inner orbits turn faster, like a real system.
+// Radius as a share of the outer orbit, seconds per turn, starting angle. The planets on an orbit
+// are spaced evenly around it (two opposite each other, three a third apart); inner orbits turn faster, like a real system.
 const ORBITS = [
   { r: 0.36, period: 160, phase: 0.5 },
   { r: 0.67, period: 250, phase: 2.1 },
@@ -115,10 +116,12 @@ export function OrbitLinks() {
         const el = itemRefs.current[i]
         if (!el) return
         const o = ORBITS[p.orbit]
-        const second = PLANETS.findIndex((q) => q.orbit === p.orbit) !== i
+        // Planets sharing an orbit are spaced evenly around it.
+        const mates = PLANETS.filter((q) => q.orbit === p.orbit)
+        const slot = mates.indexOf(p)
         const q = since(now, 450 + i * 140, 1700)
         const e = 1 - Math.pow(1 - q, 4) // fast in, long settle
-        const a = o.phase + (second ? Math.PI : 0) + (t / o.period) * Math.PI * 2 - (1 - e) * 2.3
+        const a = o.phase + (slot / mates.length) * Math.PI * 2 + (t / o.period) * Math.PI * 2 - (1 - e) * 2.3
         const r = R * o.r * (1 + (1 - e) * 0.9)
         const ex = Math.cos(a) * r
         const ey = Math.sin(a) * r * squash

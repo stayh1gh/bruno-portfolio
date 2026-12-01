@@ -12,7 +12,7 @@ import { EXPO, GUTTER } from './option'
  * one after another. First a large statement in the display face,
  * centred, whose words fill from dim to white in reading order as it scrolls through the screen
  * (after Orvante Agency's manifesto on MotionSites); then a smaller white paragraph over two
- * lines, and a small "Get in touch" button. Copy: `ABOUT_F` (first entry = statement,
+ * lines, and a "Get in touch" button. Copy: `ABOUT_F` (first entry = statement,
  * second = paragraph).
  */
 export function AboutF() {
@@ -61,10 +61,10 @@ export function AboutF() {
       </motion.p>
 
       <motion.div {...rise(0.3)} className="mt-8 flex justify-center">
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" size="lg" className="h-12 px-6">
           <a href={`mailto:${CONTACT_EMAIL}`}>
             <TextRoll>Get in touch</TextRoll>
-            <Rocket className="size-3.5" strokeWidth={1.75} aria-hidden />
+            <Rocket className="size-4" strokeWidth={1.75} aria-hidden />
           </a>
         </Button>
       </motion.div>
