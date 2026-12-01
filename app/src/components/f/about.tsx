@@ -53,13 +53,9 @@ export function AboutF() {
 
       <motion.p
         {...rise(0)}
-        className="mt-[max(3.5rem,8vh)] max-w-[34rem] text-[17px] font-medium leading-[1.55] tracking-[-0.01em] text-muted md:text-[20px] [text-wrap:pretty]"
+        className="mt-[max(3.5rem,8vh)] max-w-[48rem] text-[17px] font-medium leading-[1.55] tracking-[-0.01em] text-fg md:text-[20px] [text-wrap:balance]"
       >
-        {paragraph.map((seg, j) => (
-          <span key={j} className={seg.quiet ? 'text-subtle' : undefined}>
-            {seg.t}
-          </span>
-        ))}
+        {paragraph.map((seg) => seg.t).join('')}
       </motion.p>
 
       <motion.div {...rise(0.12)} className="mt-8 flex justify-center">
