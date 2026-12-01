@@ -36,11 +36,11 @@ export function NavF({ go }: { go: boolean }) {
           <TextRoll>bruno.</TextRoll>
         </a>
         <nav aria-label="Main" className="flex items-center gap-0.5 md:gap-1.5">
-          <a href="#about" className={cn(link, 'max-sm:hidden')}>
-            <TextRoll>About</TextRoll>
-          </a>
           <a href="#work" className={link}>
             <TextRoll>Work</TextRoll>
+          </a>
+          <a href="#about" className={cn(link, 'max-sm:hidden')}>
+            <TextRoll>About</TextRoll>
           </a>
           <SoundToggle inline />
           <Magnetic className="ml-1.5 inline-flex md:ml-2">

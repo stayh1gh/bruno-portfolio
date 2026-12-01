@@ -11,8 +11,8 @@ import { Projects } from './components/f/projects'
 import { Contact } from './components/f/contact'
 
 /**
- * Option F: four sections and nothing else. Hero (name, edge to edge) → About (what I do, how I
- * work, where I have worked) → Featured work → Contact. Dark, cold, a quiet field of dot stars
+ * Option F: four sections and nothing else. Hero (name, edge to edge) → Featured work → About (what
+ * I do, how I work, where I have worked) → Contact. Dark, cold, a quiet field of dot stars
  * behind everything. This is the type-led flavour Bruno chose ("F2 Type"); the other one, "F1
  * Orbit" (a dot galaxy in the hero, projects circling on a ring), is kept on the
  * `claude/portfolio-option-f` branch.
@@ -33,8 +33,8 @@ export default function App() {
       <DotField go={go} />
       <main>
         <Hero go={go} />
-        <AboutF />
         <Projects />
+        <AboutF />
       </main>
       <Contact />
       <Cursor />
