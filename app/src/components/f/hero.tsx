@@ -70,7 +70,7 @@ export function Hero({ go }: { go: boolean }) {
   const phrase = HERO.lines[k]
   return (
     <section id="top" aria-label="Intro" className={cn('relative flex h-svh min-h-[32rem] flex-col justify-end pb-[max(1.75rem,3.4vw)]', GUTTER)}>
-      <motion.p {...rise(0.45)} className="max-w-[40rem] pb-[max(0.5vw,0.375rem)] text-[17px] leading-[1.5] text-muted md:text-[21px] [text-wrap:pretty]">
+      <motion.p {...rise(0.45)} className="max-w-[47rem] pb-[max(0.4vw,0.25rem)] text-[17px] leading-[1.5] text-muted md:text-[21px] [text-wrap:balance]">
         {HERO.blurb.map((part) => part.t).join('')}
       </motion.p>
       <h1 ref={box} className="relative font-display font-normal tracking-[-0.035em] text-fg">
@@ -82,8 +82,10 @@ export function Hero({ go }: { go: boolean }) {
         {/* A clipped window, tall enough for descenders. */}
         <span
           aria-hidden
-          className="relative block overflow-hidden whitespace-nowrap leading-[1.32]"
-          style={{ fontSize: size || undefined, height: '1.32em' }}
+          className="pointer-events-none relative block overflow-hidden whitespace-nowrap leading-[1.32]"
+          // Pulled up over the empty space above the letters (the window is tall for descenders),
+          // so the line sits close under the blurb.
+          style={{ fontSize: size || undefined, height: '1.32em', marginTop: '-0.2em' }}
         >
           <AnimatePresence initial mode="wait">
             <motion.span
