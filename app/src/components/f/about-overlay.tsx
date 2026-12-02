@@ -8,7 +8,7 @@ import { EXPO } from './option'
 
 /**
  * About, as an overlay over the page (like the earlier versions): a longer description of me, then
- * my work experience as rows (a large grey year, then company · role) on a timeline: as the
+ * my work experience as rows (a small period, then role · company and a summary) on a timeline: as the
  * panel scrolls, a glowing point travels down the line, the line fills behind it, and each job's dot
  * lights up and its one-line summary opens as the point reaches it. Opened from the nav's About link and the
  * "about" planet; Esc, Close, a click outside and the back button close it.
@@ -130,25 +130,23 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
 
 function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolean; dotRef: (el: HTMLSpanElement | null) => void }) {
   return (
-    <li className={cn('relative border-t border-line py-5 transition-opacity duration-500 last:border-b md:py-8', on ? 'opacity-100' : 'opacity-45')}>
+    <li className={cn('relative py-6 transition-opacity duration-500 md:py-7', on ? 'opacity-100' : 'opacity-45')}>
       <span
         ref={dotRef}
         aria-hidden
         className={cn(
-          'absolute -left-8 top-[calc(1.25rem+14px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(2rem+20px)]',
+          'absolute -left-8 top-[calc(1.5rem+9px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(1.75rem+12px)]',
           on ? 'border-white bg-white shadow-[0_0_12px_var(--accent)]' : 'border-line bg-bg',
         )}
       />
-      <div className="grid gap-x-8 gap-y-2 md:grid-cols-[15rem_1fr]">
-        {/* The year, large and grey (after Aceternity's timeline). */}
-        <span className="font-display text-[28px] font-medium leading-none tracking-[-0.03em] text-subtle tabular-nums md:text-[40px]">
-          {job.period.replace(' — ', '–')}
-        </span>
-        <div className="md:pt-1.5">
-          <p className="text-[19px] md:text-[22px]">
-            <span className="font-medium text-fg">{job.company}</span>
+      {/* After brittanychiang.com's experience list: a small period on the left, role · company beside it. */}
+      <div className="grid gap-x-8 gap-y-2 md:grid-cols-[9.5rem_1fr]">
+        <span className="pt-0.5 text-[12px] font-medium uppercase tracking-[0.06em] text-subtle md:pt-1.5">{job.period}</span>
+        <div>
+          <p className="text-[17px] font-medium leading-snug md:text-[18px]">
+            <span className="text-fg">{job.role}</span>
             <span className="text-subtle"> · </span>
-            <span className="text-muted">{job.role}</span>
+            <span className="text-fg">{job.company}</span>
           </p>
           {job.summary && (
             <div
@@ -158,7 +156,7 @@ function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolea
               )}
             >
               <p className="overflow-hidden">
-                <span className="block max-w-[36rem] pt-2.5 text-[16px] leading-[1.6] text-muted md:text-[19px]">{job.summary}</span>
+                <span className="block max-w-[36rem] pt-2 text-[15px] leading-[1.65] text-muted md:text-[16px]">{job.summary}</span>
               </p>
             </div>
           )}
