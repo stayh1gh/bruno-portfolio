@@ -197,7 +197,7 @@ export function Drift({
       else stop()
     })
     io.observe(row)
-    const onVis = () => (document.hidden || !seen ? stop() : start())
+    const onVis = () => (document.hidden || !seen || !activeRef.current ? stop() : start())
     document.addEventListener('visibilitychange', onVis)
     kick.current = onVis
     place()

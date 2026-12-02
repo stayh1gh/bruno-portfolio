@@ -11,6 +11,7 @@ import { AboutF } from './components/f/about'
 import { Projects } from './components/f/projects'
 import { OrbitLinks } from './components/f/orbit-links'
 import { Contact } from './components/f/contact'
+import { ProjectView } from './components/f/project-view'
 
 /**
  * Option F: four sections and nothing else. Hero (name, edge to edge) → Featured work → About (what
@@ -30,17 +31,21 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       {reduce ? <Skip onDone={() => setGo(true)} /> : <Loader onDone={() => setGo(true)} />}
-      <NavF go={go} />
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#06080c]" />
       <DotField go={go} />
-      <main>
-        <Hero go={go} />
-        <Projects />
-        <AboutF />
-        <OrbitLinks />
-      </main>
-      <Contact />
-      <SoundToggle />
+      {/* Everything but the stars fades back while a project is open (index.css, .page-fade). */}
+      <div className="page-fade">
+        <NavF go={go} />
+        <main>
+          <Hero go={go} />
+          <Projects />
+          <AboutF />
+          <OrbitLinks />
+        </main>
+        <Contact />
+        <SoundToggle />
+      </div>
+      <ProjectView />
       <Cursor />
     </MotionConfig>
   )
