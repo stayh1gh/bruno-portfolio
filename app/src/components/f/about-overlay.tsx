@@ -58,7 +58,8 @@ function AboutContent({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | nul
 /**
  * The jobs on a line through each one's dot. A small glowing point travels down the line following a
  * reading line 45% down the panel (a little above the middle); the line fills behind it and each job lights up as it passes.
- * A job's summary opens the first time it lights up and stays open.
+ * A job shows only company · role until the point reaches it; then its summary opens (and closes
+ * again if you scroll back above it).
  */
 function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
   const reduce = useReducedMotion()
@@ -67,7 +68,6 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
   const [ys, setYs] = useState<number[]>([]) // dot centres, relative to the list
   const [h, setH] = useState(0)
   const [active, setActive] = useState(-1)
-  const [reached, setReached] = useState(-1) // furthest job lit so far (its summary stays open)
 
   const { scrollYProgress } = useScroll({ container: scrollRef, target: listRef, offset: ['start 45%', 'end 45%'] })
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.0005 })
@@ -96,7 +96,6 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
       if (y >= dy - 1 && (i > 0 || progress.get() > 0.001)) idx = i
     })
     setActive(idx)
-    setReached((r) => Math.max(r, idx))
   })
 
   return (
@@ -118,7 +117,7 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
           key={job.company}
           job={job}
           on={reduce || i <= active}
-          open={reduce || i <= reached}
+          open={reduce || i <= active}
           dotRef={(el) => {
             dotRefs.current[i] = el
           }}
@@ -130,7 +129,7 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
 
 function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolean; dotRef: (el: HTMLSpanElement | null) => void }) {
   return (
-    <li className={cn('relative py-8 transition-opacity duration-500 md:py-10', on ? 'opacity-100' : 'opacity-45')}>
+    <li className="relative py-8 md:py-10">
       <span
         ref={dotRef}
         aria-hidden
