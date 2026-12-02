@@ -134,7 +134,7 @@ function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolea
         aria-hidden
         className={cn(
           'absolute -left-8 top-[calc(2rem+10px)] size-3 -translate-y-1/2 rounded-full border transition-all duration-700 md:-left-10 md:top-[calc(2.5rem+14px)]',
-          on ? 'border-fg/60 bg-fg/60' : 'border-line bg-bg',
+          on ? 'border-transparent bg-fg/70' : 'border-transparent bg-[#2a3344]',
         )}
       />
       {/* After brittanychiang.com's experience list: a small period on the left, role · company beside it. */}
