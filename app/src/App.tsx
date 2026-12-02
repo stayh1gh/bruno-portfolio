@@ -12,6 +12,7 @@ import { Projects } from './components/f/projects'
 import { OrbitLinks } from './components/f/orbit-links'
 import { Contact } from './components/f/contact'
 import { ProjectView } from './components/f/project-view'
+import { AboutOverlay } from './components/f/about-overlay'
 
 /**
  * Option F: four sections and nothing else. Hero (name, edge to edge) → Featured work → About (what
@@ -46,6 +47,7 @@ export default function App() {
         <SoundToggle />
       </div>
       <ProjectView />
+      <AboutOverlay />
       <Cursor />
     </MotionConfig>
   )

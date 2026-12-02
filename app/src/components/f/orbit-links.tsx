@@ -3,6 +3,7 @@ import { useReducedMotion } from 'motion/react'
 import { CONTACT_EMAIL, LINKS } from '@/data'
 import { cn } from '@/lib/utils'
 import { GUTTER } from './option'
+import { openAbout } from '@/lib/about-open'
 
 /**
  * Links, as a small solar system (after shaahid.in's link grid and his orbiting work ring): an
@@ -11,7 +12,7 @@ import { GUTTER } from './option'
  * dimmer, so the plane reads as tilted. Pointing at (or tabbing to) a circle stops the system; it
  * starts again after. Reduced motion: the circles stay where they start.
  */
-type Planet = { label: string; href: string; external?: boolean; size: number; orbit: 0 | 1 | 2 }
+type Planet = { label: string; href: string; external?: boolean; size: number; orbit: 0 | 1 | 2; onOpen?: () => void }
 
 const PLANETS: Planet[] = [
   // TODO(Bruno): "designs" has no page of its own yet, so it goes to Featured work for now.
@@ -21,7 +22,7 @@ const PLANETS: Planet[] = [
   { label: 'linkedin', href: LINKS.linkedin, external: true, size: 94, orbit: 1 },
   { label: 'designs', href: '#work', size: 100, orbit: 2 },
   { label: 'dribbble', href: LINKS.dribbble, external: true, size: 88, orbit: 2 },
-  { label: 'about', href: '#about', size: 82, orbit: 2 },
+  { label: 'about', href: '?about', size: 82, orbit: 2, onOpen: openAbout },
 ]
 
 // Radius as a share of the outer orbit, seconds per turn, starting angle. The planets on an orbit
@@ -252,6 +253,13 @@ export function OrbitLinks() {
             >
               <a
                 href={p.href}
+                onClick={
+                  p.onOpen &&
+                  ((e) => {
+                    e.preventDefault()
+                    p.onOpen!()
+                  })
+                }
                 {...(p.external ? { target: '_blank', rel: 'noreferrer' } : {})}
                 data-cursor="link"
                 className={cn(circle, 'border border-fg/[0.16] bg-[#0a0d13] text-fg hover:border-fg hover:bg-fg hover:text-bg focus-visible:bg-fg focus-visible:text-bg')}

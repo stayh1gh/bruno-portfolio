@@ -70,6 +70,16 @@ export const STATEMENT: { t: string; quiet?: boolean }[][] = [
   ],
 ]
 
+/**
+ * The About overlay's longer description, one paragraph per entry.
+ * TODO(Bruno): placeholder, put together from the old story copy; Bruno will send the real text.
+ */
+export const ABOUT_LONG: string[] = [
+  'Hi, I’m Bruno Paradas, a Design Engineer from Brazil.',
+  'For eight years I’ve designed mobile and web products for B2C and B2B, built design systems and led multidisciplinary teams.',
+  'These days I design, build and ship web products, working where design meets code. I’m at BuzzFeed now; before that, Walmart, frete.com, Loadsmart and Jusbrasil.',
+]
+
 /** The long version of the story, saved for the About overlay. */
 export const STORY_LONG: StorySeg[] = [
   { t: 'Hi, I’m ' },

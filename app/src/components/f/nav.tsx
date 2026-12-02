@@ -6,6 +6,7 @@ import { Button, Glare } from '../ui/button'
 import { TextRoll } from '../fx/text-roll'
 import { Magnetic } from '../fx/magnetic'
 import { EXPO, GUTTER } from './option'
+import { openAbout } from '@/lib/about-open'
 
 /**
  * Top bar: the wordmark, two in-page links and the contact button. (The sound control sits in the
@@ -39,7 +40,14 @@ export function NavF({ go }: { go: boolean }) {
           <a href="#work" className={link}>
             <TextRoll>Work</TextRoll>
           </a>
-          <a href="#about" className={cn(link, 'max-sm:hidden')}>
+          <a
+            href="?about"
+            onClick={(e) => {
+              e.preventDefault()
+              openAbout()
+            }}
+            className={cn(link, 'max-sm:hidden')}
+          >
             <TextRoll>About</TextRoll>
           </a>
           <Magnetic className="ml-1.5 inline-flex md:ml-2">
