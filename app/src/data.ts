@@ -344,6 +344,5 @@ export const CONTACT_EMAIL = 'bruno.paradas1@gmail.com'
 export const LINKS = {
   linkedin: 'https://www.linkedin.com/in/bruno-paradas/',
   resume: 'https://drive.google.com/file/d/1_jvlr_YOTFDPQTf-2tNrS-aIUrNa7sUW/view?usp=sharing',
-  // TODO(Bruno): your Dribbble profile URL.
-  dribbble: 'https://dribbble.com/',
+  dribbble: 'https://dribbble.com/bruno_paradas',
 }
