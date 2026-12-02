@@ -3,6 +3,7 @@ import { MotionConfig, useReducedMotion } from 'motion/react'
 import { Cursor } from './components/cursor'
 import { SoundToggle } from './components/sound-toggle'
 import { startSmoothScroll } from './lib/smooth-scroll'
+import { openFromUrl } from './lib/deep-link'
 import { DotField } from './components/f/dot-field'
 import { Loader } from './components/f/loader'
 import { NavF } from './components/f/nav'
@@ -29,6 +30,10 @@ export default function App() {
   const reduce = useReducedMotion()
   const [go, setGo] = useState(false)
   useEffect(startSmoothScroll, [])
+  // `?project=…`, `?about` and `?designs` open straight away once the loader is done.
+  useEffect(() => {
+    if (go) openFromUrl()
+  }, [go])
 
   return (
     <MotionConfig reducedMotion="user">

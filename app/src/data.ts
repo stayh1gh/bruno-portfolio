@@ -141,7 +141,7 @@ export const PROJECTS: Project[] = [
       webm: '/images/cards/walkthrough.webm',
       poster: '/images/cards/walkthrough-poster.jpg',
     },
-    href: '/project.html?project=reflections',
+    href: '?project=reflections',
   },
   {
     slug: 'chomp',
@@ -160,7 +160,7 @@ export const PROJECTS: Project[] = [
     mark: 'GW',
     tags: ['UX/UI', 'Product'],
     media: { kind: 'image', src: '/images/cards/gameplaywiz.webp' },
-    href: '/project.html?project=gameplaywiz',
+    href: '?project=gameplaywiz',
   },
   // The next three have written case studies on the live site (js/data.js at the repo root).
   // Headlines here are Claude's wording from that copy: Bruno to review.
@@ -172,7 +172,7 @@ export const PROJECTS: Project[] = [
     mark: 'SM',
     tags: ['UX/UI', 'Mobile'],
     media: { kind: 'image', src: '/images/cards/smartify.webp', position: 'center top', bg: '#f4d06b' },
-    href: '/project.html?project=smartify',
+    href: '?project=smartify',
   },
   {
     slug: 'frete-com',
@@ -182,7 +182,7 @@ export const PROJECTS: Project[] = [
     mark: 'FR',
     tags: ['Design systems', 'Web'],
     media: { kind: 'image', src: '/images/cards/frete.webp' },
-    href: '/project.html?project=frete-com',
+    href: '?project=frete-com',
   },
   {
     slug: 'jusbrasil',
@@ -192,7 +192,7 @@ export const PROJECTS: Project[] = [
     mark: 'JB',
     tags: ['UX research', 'Mobile'],
     media: { kind: 'image', src: '/images/cards/jusbrasil.webp', position: 'center bottom', bg: '#2680d9', fit: 'contain' },
-    href: '/project.html?project=jusbrasil',
+    href: '?project=jusbrasil',
   },
   {
     slug: 'buzzfeed-campaign',
