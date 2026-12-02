@@ -253,8 +253,7 @@ export type Job = {
   summary?: string
 }
 
-// TODO(Bruno): a one-line summary for Loadsmart (shown in the
-// About overlay as each row scrolls into view; rows without one simply don't open).
+// Each job's summary opens in the About overlay as its row scrolls into view.
 export const CAREER: Job[] = [
   {
     company: 'BuzzFeed',
@@ -320,7 +319,14 @@ export const CAREER: Job[] = [
     summary:
       'Remote for Brazil. I led the design system team at frete.com, a logistics platform that simplifies freight transportation in Latin America, connecting shippers and truckers more securely and at lower cost.',
   },
-  { company: 'Loadsmart', role: 'Product Designer', location: 'Remote (US)', period: '2021', logo: '/images/logos/loadsmart.png' },
+  {
+    company: 'Loadsmart',
+    role: 'Product Designer',
+    location: 'Remote (Chicago)',
+    period: '2021',
+    logo: '/images/logos/loadsmart.png',
+    summary: 'Remote for Chicago. At Loadsmart, I owned the design of the new carrier mobile app and helped evolve Miranda, the company’s design system.',
+  },
 ]
 
 export const CONTACT_EMAIL = 'bruno.paradas1@gmail.com'
