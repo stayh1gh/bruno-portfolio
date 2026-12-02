@@ -317,7 +317,8 @@ export const CAREER: Job[] = [
     location: 'Remote (BR)',
     period: '2021 — 2022',
     logo: '/images/logos/frete.png',
-    summary: 'Led the team that created the new visual identity and design system of a digital freight platform connecting shippers and drivers.',
+    summary:
+      'Remote for Brazil. I led the design system team at frete.com, a logistics platform that simplifies freight transportation in Latin America, connecting shippers and truckers more securely and at lower cost.',
   },
   { company: 'Loadsmart', role: 'Product Designer', location: 'Remote (US)', period: '2021', logo: '/images/logos/loadsmart.png' },
 ]
