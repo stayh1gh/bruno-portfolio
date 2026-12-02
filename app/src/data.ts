@@ -258,7 +258,7 @@ export type Job = {
 export const CAREER: Job[] = [
   {
     company: 'BuzzFeed',
-    role: 'Product Designer',
+    role: 'Senior Product Designer',
     location: 'Remote (US)',
     period: '2024 — now',
     logo: '/images/logos/buzzfeed.png',
@@ -275,14 +275,14 @@ export const CAREER: Job[] = [
   },
   {
     company: 'Walmart Marketplace',
-    role: 'Product Designer (Contractor)',
+    role: 'Senior Product Designer (Contractor)',
     location: 'Remote (US)',
     period: '2024 — 2025',
     logo: '/images/logos/walmart.svg',
     mask: true,
     summary: 'I designed B2B tools for Walmart Marketplace sellers, turning complex problems into simple experiences.',
   },
-  { company: 'MillionPugs', role: 'Product Designer', location: 'Remote (PL)', period: '2023 — 2024', logo: '/images/logos/millionpugs.svg', mask: true },
+  { company: 'MillionPugs', role: 'Senior Product Designer', location: 'Remote (PL)', period: '2023 — 2024', logo: '/images/logos/millionpugs.svg', mask: true },
   { company: 'Tribe', role: 'Product Designer', location: 'Remote (US)', period: '2022 — 2023', logo: '/images/logos/tribe.png' },
   {
     company: 'Smartify',
