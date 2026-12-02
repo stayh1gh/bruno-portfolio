@@ -329,7 +329,6 @@ export const CAREER: Job[] = [
   },
   {
     company: 'Jusbrasil',
-    // TODO(Bruno): confirm the title (Product Designer assumed).
     role: 'Product Designer',
     location: 'Brazil',
     period: '2018 — 2021',
