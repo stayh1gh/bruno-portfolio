@@ -6,15 +6,16 @@ import { Overlay } from '../overlay'
 import { EXPO } from './option'
 
 /**
- * Designs, as an overlay (after shaahid.in/designs): a centred title and one line, then the images in
- * a three-column masonry grid with tight gaps and rounded tiles. Hovering a tile shows its title.
+ * Designs, on a glass card floating over the stars like an open project. Inside (after
+ * shaahid.in/designs): a centred title and one line, then the images in a three-column masonry grid
+ * with tight gaps and rounded tiles. Hovering a tile shows its title.
  * Opened from the "designs" planet; Esc, Close, a click outside and the back button close it.
  */
 export function DesignsOverlay() {
   const open = useOverlayOpen('designs')
   useEffect(onOverlayHistory, [])
   return (
-    <Overlay open={open} label="Designs" onClose={() => closeOverlay()}>
+    <Overlay open={open} label="Designs" onClose={() => closeOverlay()} floating>
       {() => <DesignsContent />}
     </Overlay>
   )
