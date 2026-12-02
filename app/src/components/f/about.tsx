@@ -60,9 +60,9 @@ export function AboutF() {
 
       <motion.div {...rise(0.2)} className="mt-10 flex w-full max-w-[52rem] justify-start">
         <Button asChild variant="outline" size="lg" className="h-12 px-6">
-          <a href={`mailto:${CONTACT_EMAIL}`}>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="group/rocket">
             <TextRoll>Get in touch</TextRoll>
-            <Rocket className="size-4" strokeWidth={1.75} aria-hidden />
+            <LaunchingRocket />
           </a>
         </Button>
       </motion.div>
@@ -73,4 +73,27 @@ export function AboutF() {
 function Word({ children, progress, range, still }: { children: string; progress: MotionValue<number>; range: [number, number]; still: boolean }) {
   const opacity = useTransform(progress, range, still ? [1, 1] : [0.18, 1])
   return <motion.span style={{ opacity }}>{children}</motion.span>
+}
+
+/**
+ * The button's rocket. On hover it launches: it flies off up and to the right (the way it points),
+ * and a fresh one glides in from the bottom left to take its place. Reverses on leave.
+ */
+function LaunchingRocket() {
+  const icon = 'absolute inset-0 size-4 transition-transform motion-reduce:transition-none'
+  return (
+    <span aria-hidden className="relative size-4 overflow-hidden">
+      <Rocket
+        className={cn(icon, 'duration-500 ease-[cubic-bezier(.55,0,.75,.2)] group-hover/rocket:translate-x-[140%] group-hover/rocket:-translate-y-[140%]')}
+        strokeWidth={1.75}
+      />
+      <Rocket
+        className={cn(
+          icon,
+          '-translate-x-[140%] translate-y-[140%] duration-500 ease-[cubic-bezier(.2,.7,.2,1)] group-hover/rocket:translate-x-0 group-hover/rocket:translate-y-0 group-hover/rocket:delay-200',
+        )}
+        strokeWidth={1.75}
+      />
+    </span>
+  )
 }
