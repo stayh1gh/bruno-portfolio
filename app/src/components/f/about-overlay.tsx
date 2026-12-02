@@ -37,7 +37,7 @@ const rise = (i: number) => ({
 
 function AboutContent({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
   return (
-    <div className="mx-auto max-w-[60rem] pb-[60vh] pt-6 md:pt-2">
+    <div className="mx-auto max-w-[60rem] pb-[20vh] pt-6 md:pt-2">
       <motion.h2 {...rise(0)} className="font-display text-[clamp(2rem,3.6vw,3rem)] font-normal leading-none tracking-[-0.035em] text-fg">
         About
       </motion.h2>
@@ -56,8 +56,10 @@ function AboutContent({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | nul
 }
 
 /**
- * The jobs on a line through each one's dot. A small glowing point travels down the line following a
- * reading line 45% down the panel (a little above the middle); the line fills behind it and each job lights up as it passes.
+ * The jobs on a line through each one's dot. A small glowing point travels down the line as you
+ * scroll, the line fills behind it and each job lights up as it passes. It starts when the list's top
+ * reaches the middle of the panel and reaches the last job when the list's end is near the bottom,
+ * so it runs a little ahead of the scroll and needs no empty space after the list.
  * A job shows only company · role until the point reaches it; then its summary opens (and closes
  * again if you scroll back above it).
  */
@@ -69,7 +71,7 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
   const [h, setH] = useState(0)
   const [active, setActive] = useState(-1)
 
-  const { scrollYProgress } = useScroll({ container: scrollRef, target: listRef, offset: ['start 45%', 'end 45%'] })
+  const { scrollYProgress } = useScroll({ container: scrollRef, target: listRef, offset: ['start 50%', 'end 85%'] })
   // The glowing point eases a little behind the scroll; the jobs react to the scroll itself, so
   // summaries open right as the line reaches them.
   const progress = useSpring(scrollYProgress, { stiffness: 320, damping: 36, restDelta: 0.0005 })
