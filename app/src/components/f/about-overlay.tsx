@@ -130,12 +130,12 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
 
 function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolean; dotRef: (el: HTMLSpanElement | null) => void }) {
   return (
-    <li className={cn('relative border-t border-line py-4 transition-opacity duration-500 last:border-b md:py-6', on ? 'opacity-100' : 'opacity-45')}>
+    <li className={cn('relative border-t border-line py-5 transition-opacity duration-500 last:border-b md:py-8', on ? 'opacity-100' : 'opacity-45')}>
       <span
         ref={dotRef}
         aria-hidden
         className={cn(
-          'absolute -left-8 top-[calc(1rem+11px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(1.5rem+16px)]',
+          'absolute -left-8 top-[calc(1.25rem+11px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(2rem+16px)]',
           on ? 'border-white bg-white shadow-[0_0_12px_var(--accent)]' : 'border-line bg-bg',
         )}
       />
