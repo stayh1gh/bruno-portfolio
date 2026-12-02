@@ -253,7 +253,7 @@ export type Job = {
   summary?: string
 }
 
-// TODO(Bruno): a one-line summary for Tribe and Loadsmart (shown in the
+// TODO(Bruno): a one-line summary for Loadsmart (shown in the
 // About overlay as each row scrolls into view; rows without one simply don't open).
 export const CAREER: Job[] = [
   {
@@ -292,7 +292,15 @@ export const CAREER: Job[] = [
     summary:
       'Remote for Warsaw, Poland. As the solo designer, I owned the whole design process from research to implementation, plus the design system, and designed and maintained the brand assets.',
   },
-  { company: 'Tribe', role: 'Product Designer', location: 'Remote (US)', period: '2022 — 2023', logo: '/images/logos/tribe.png' },
+  {
+    company: 'Tribe',
+    role: 'Product Designer',
+    location: 'Remote (US)',
+    period: '2022 — 2023',
+    logo: '/images/logos/tribe.png',
+    summary:
+      'Remote for US. I led the design work and a design team of 3, from developing insights to defining and prioritizing opportunity areas and designing concepts.',
+  },
   {
     company: 'Smartify',
     role: 'Product Designer, freelance',
