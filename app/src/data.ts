@@ -253,7 +253,7 @@ export type Job = {
   summary?: string
 }
 
-// TODO(Bruno): a one-line summary for MillionPugs, Tribe and Loadsmart (shown in the
+// TODO(Bruno): a one-line summary for Tribe and Loadsmart (shown in the
 // About overlay as each row scrolls into view; rows without one simply don't open).
 export const CAREER: Job[] = [
   {
@@ -282,7 +282,16 @@ export const CAREER: Job[] = [
     mask: true,
     summary: 'Remote for Arkansas. I designed B2B tools for Walmart Marketplace sellers, turning complex problems into simple experiences.',
   },
-  { company: 'MillionPugs', role: 'Senior Product Designer', location: 'Remote (PL)', period: '2023 — 2024', logo: '/images/logos/millionpugs.svg', mask: true },
+  {
+    company: 'MillionPugs',
+    role: 'Senior Product Designer',
+    location: 'Remote (Warsaw, Poland)',
+    period: '2023 — 2024',
+    logo: '/images/logos/millionpugs.svg',
+    mask: true,
+    summary:
+      'Remote for Warsaw, Poland. As the solo designer, I owned the whole design process from research to implementation, plus the design system, and designed and maintained the brand assets.',
+  },
   { company: 'Tribe', role: 'Product Designer', location: 'Remote (US)', period: '2022 — 2023', logo: '/images/logos/tribe.png' },
   {
     company: 'Smartify',
