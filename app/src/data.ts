@@ -259,10 +259,10 @@ export const CAREER: Job[] = [
     company: 'BuzzFeed',
     role: 'Product Designer',
     location: 'Remote (US)',
-    period: '2024 — Present',
+    period: '2024 — now',
     logo: '/images/logos/buzzfeed.png',
     summary:
-      'Designing the tools BuzzFeed’s teams use to build quizzes and campaigns. Shipped an AI-assisted campaign builder from Figma to production.',
+      'I design across BuzzFeed’s brands, covering mobile apps, web experiences, games and internal tools, from research to production, in close partnership with Product, Engineering and Editorial.',
   },
   { company: 'Walmart Marketplace', role: 'Product Designer', location: 'Remote (US)', period: '2024 — 2025', logo: '/images/logos/walmart.svg', mask: true },
   { company: 'MillionPugs', role: 'Product Designer', location: 'Remote (PL)', period: '2023 — 2024', logo: '/images/logos/millionpugs.svg', mask: true },
