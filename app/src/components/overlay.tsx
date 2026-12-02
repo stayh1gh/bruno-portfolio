@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
-import { TextRoll } from './fx/text-roll'
 import { pauseSmoothScroll } from '@/lib/smooth-scroll'
 
 type Props = {
@@ -50,11 +49,11 @@ export function Overlay({ open, label, onClose, children, floating = false }: Pr
     <button
       ref={closeRef}
       onClick={onClose}
-      className="group/roll inline-flex h-8 items-center gap-2 rounded-full border border-line bg-[#0a0d13]/80 px-3 text-[15px] text-muted outline-none backdrop-blur-md transition-colors hover:border-fg/25 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-2/60"
+      aria-label="Close"
+      data-cursor="link"
+      className="group/x grid size-10 place-items-center rounded-full border border-line bg-[#0a0d13]/80 text-muted outline-none backdrop-blur-md transition-colors hover:border-fg/25 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-2/60"
     >
-      <X className="size-3.5 transition-transform duration-500 group-hover/roll:rotate-90" />
-      <TextRoll>Close</TextRoll>
-      <kbd className="ml-1 hidden rounded border border-line px-1 font-mono text-[11px] text-subtle md:inline">esc</kbd>
+      <X className="size-4 transition-transform duration-500 group-hover/x:rotate-90" strokeWidth={1.75} aria-hidden />
     </button>
   )
 

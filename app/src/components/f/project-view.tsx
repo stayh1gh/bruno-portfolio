@@ -196,11 +196,11 @@ function Panel({ open, project }: { open: NonNullable<OpenState>; project: Proje
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0, transition: { duration: 0.8, delay: 0.3, ease: EXPO } }}
               exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              aria-label="Close"
               style={{ top: pad, left: pad }}
-              className="absolute z-10 flex h-9 items-center gap-2 rounded-full border border-line bg-[#0a0d13] px-4 text-[14px] text-muted outline-none transition-colors hover:border-fg/25 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-2/60"
+              className="group/x absolute z-10 grid size-10 place-items-center rounded-full border border-line bg-[#0a0d13] text-muted outline-none transition-colors hover:border-fg/25 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-2/60"
             >
-              <X className="size-3.5" strokeWidth={1.75} aria-hidden />
-              Close
+              <X className="size-4 transition-transform duration-500 group-hover/x:rotate-90" strokeWidth={1.75} aria-hidden />
             </motion.button>
           )}
         </AnimatePresence>
