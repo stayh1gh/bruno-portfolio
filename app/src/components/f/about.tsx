@@ -9,7 +9,7 @@ import { EXPO, GUTTER } from './option'
 
 /**
  * Second section on the page: what I care about and how I work, as one block of large body text in
- * three short paragraphs, centred. Its words fill from dim to white in reading order as it scrolls
+ * three short paragraphs, left-aligned in a centred column. Its words fill from dim to white in reading order as it scrolls
  * through the screen (after Orvante Agency's manifesto on MotionSites), then a "Get in touch"
  * button. Copy: `ABOUT_F[0]`; a "\n" starts a new paragraph.
  */
@@ -37,11 +37,11 @@ export function AboutF() {
   const EDGE = 3 // words in the soft edge between filled and dim
 
   return (
-    <section id="about" aria-label="About" className={cn('flex scroll-mt-10 flex-col items-center pb-[16vh] pt-[26vh] text-center', GUTTER)}>
+    <section id="about" aria-label="About" className={cn('flex scroll-mt-10 flex-col items-center pb-[16vh] pt-[26vh]', GUTTER)}>
       <motion.p
         {...rise(0)}
         ref={statementRef}
-        className="max-w-[52rem] text-[20px] font-medium leading-[1.5] tracking-[-0.015em] text-fg md:text-[26px] [text-wrap:balance]"
+        className="w-full max-w-[52rem] text-left text-[20px] font-medium leading-[1.5] tracking-[-0.015em] text-fg md:text-[26px] [text-wrap:pretty]"
       >
         {words.map((word, i) =>
           word === '\n' ? (
@@ -58,7 +58,7 @@ export function AboutF() {
       </motion.p>
 
 
-      <motion.div {...rise(0.2)} className="mt-10 flex justify-center">
+      <motion.div {...rise(0.2)} className="mt-10 flex w-full max-w-[52rem] justify-start">
         <Button asChild variant="outline" size="lg" className="h-12 px-6">
           <a href={`mailto:${CONTACT_EMAIL}`}>
             <TextRoll>Get in touch</TextRoll>
