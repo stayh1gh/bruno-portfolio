@@ -54,8 +54,8 @@ function AboutContent({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | nul
  * scroll, the line fills behind it and each job lights up as it passes. It starts when the list's top
  * reaches 40% down the card and reaches the last job when the list's end is near the bottom,
  * so it runs a little ahead of the scroll and needs no empty space after the list.
- * A job shows only company · role until the point reaches it; then its summary opens (and closes
- * again if you scroll back above it).
+ * A job's summary stays invisible (its space kept) until the point reaches it, then fades in; it
+ * fades out again if you scroll back above it.
  */
 function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
   const reduce = useReducedMotion()
@@ -146,17 +146,16 @@ function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolea
             <span className="text-subtle"> · </span>
             <span className="text-muted">{job.role}</span>
           </p>
+          {/* The summary keeps its space; it only fades (and lifts a few pixels) in as the line reaches it. */}
           {job.summary && (
-            <div
+            <p
               className={cn(
-                'grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(.4,0,.2,1)]',
-                open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                'max-w-[46rem] pt-2 text-[16px] leading-[1.65] text-muted transition-[opacity,translate] duration-700 ease-[cubic-bezier(.4,0,.2,1)] md:text-[17px]',
+                open ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0',
               )}
             >
-              <p className="overflow-hidden">
-                <span className="block max-w-[46rem] pt-2 text-[16px] leading-[1.65] text-muted md:text-[17px]">{job.summary}</span>
-              </p>
-            </div>
+              {job.summary}
+            </p>
           )}
         </div>
       </div>
