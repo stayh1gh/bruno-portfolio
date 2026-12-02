@@ -8,7 +8,7 @@ import { EXPO } from './option'
 
 /**
  * About, as an overlay over the page (like the earlier versions): a longer description of me, then
- * my work experience as rows (period, company · role, logo on the right) on a timeline: as the
+ * my work experience as rows (a large grey year, then company · role) on a timeline: as the
  * panel scrolls, a glowing point travels down the line, the line fills behind it, and each job's dot
  * lights up and its one-line summary opens as the point reaches it. Opened from the nav's About link and the
  * "about" planet; Esc, Close, a click outside and the back button close it.
@@ -135,43 +135,35 @@ function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolea
         ref={dotRef}
         aria-hidden
         className={cn(
-          'absolute -left-8 top-[calc(1.25rem+11px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(2rem+16px)]',
+          'absolute -left-8 top-[calc(1.25rem+14px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(2rem+20px)]',
           on ? 'border-white bg-white shadow-[0_0_12px_var(--accent)]' : 'border-line bg-bg',
         )}
       />
-      <div className="grid grid-cols-[1fr_auto] items-center gap-x-6 md:grid-cols-[10.5rem_1fr_auto]">
-        <span className="font-mono text-[14px] tabular-nums text-subtle max-md:col-span-2 max-md:mb-1 md:text-[15px]">{job.period.replace(' — ', '–')}</span>
-        <p className="text-[19px] md:text-[22px]">
-          <span className="font-medium text-fg">{job.company}</span>
-          <span className="text-subtle"> · </span>
-          <span className="text-muted">{job.role}</span>
-        </p>
-        <Logo job={job} />
-      </div>
-      {job.summary && (
-        <div
-          className={cn(
-            'grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] md:pl-[calc(10.5rem+1.5rem)]',
-            open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
-          )}
-        >
-          <p className="overflow-hidden">
-            <span className="block max-w-[38rem] pt-2.5 text-[16px] leading-[1.6] text-muted md:text-[19px]">{job.summary}</span>
+      <div className="grid gap-x-8 gap-y-2 md:grid-cols-[15rem_1fr]">
+        {/* The year, large and grey (after Aceternity's timeline). */}
+        <span className="font-display text-[28px] font-medium leading-none tracking-[-0.03em] text-subtle tabular-nums md:text-[40px]">
+          {job.period.replace(' — ', '–')}
+        </span>
+        <div className="md:pt-1.5">
+          <p className="text-[19px] md:text-[22px]">
+            <span className="font-medium text-fg">{job.company}</span>
+            <span className="text-subtle"> · </span>
+            <span className="text-muted">{job.role}</span>
           </p>
+          {job.summary && (
+            <div
+              className={cn(
+                'grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(.2,.7,.2,1)]',
+                open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+              )}
+            >
+              <p className="overflow-hidden">
+                <span className="block max-w-[36rem] pt-2.5 text-[16px] leading-[1.6] text-muted md:text-[19px]">{job.summary}</span>
+              </p>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </li>
-  )
-}
-
-function Logo({ job }: { job: Job }) {
-  return job.mask ? (
-    <span
-      aria-hidden
-      className="size-8 bg-fg"
-      style={{ mask: `url(${job.logo}) center / contain no-repeat`, WebkitMask: `url(${job.logo}) center / contain no-repeat` }}
-    />
-  ) : (
-    <img src={job.logo} alt="" className="size-8 rounded-[7px] object-contain" />
   )
 }
