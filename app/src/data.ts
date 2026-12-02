@@ -265,8 +265,14 @@ export const CAREER: Job[] = [
     summary:
       'Remote for New York. I design across BuzzFeed’s brands, covering mobile apps, web experiences, games and internal tools, from research to production.',
   },
-  // TODO(Bruno): years and a one-line summary.
-  { company: 'Katapult Labs', role: 'Design Engineer', location: '', period: '' },
+  {
+    company: 'Katapult Labs',
+    role: 'Design Engineer, freelance',
+    location: 'Remote (US)',
+    period: '2025 — now',
+    summary:
+      'Remote for US clients. As a designer-engineer, I designed and built an AI-native platform that lets talent decide what brands can generate with their likeness.',
+  },
   { company: 'Walmart Marketplace', role: 'Product Designer', location: 'Remote (US)', period: '2024 — 2025', logo: '/images/logos/walmart.svg', mask: true },
   { company: 'MillionPugs', role: 'Product Designer', location: 'Remote (PL)', period: '2023 — 2024', logo: '/images/logos/millionpugs.svg', mask: true },
   { company: 'Tribe', role: 'Product Designer', location: 'Remote (US)', period: '2022 — 2023', logo: '/images/logos/tribe.png' },
