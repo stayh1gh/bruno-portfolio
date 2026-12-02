@@ -8,12 +8,10 @@ import { TextRoll } from '../fx/text-roll'
 import { EXPO, GUTTER } from './option'
 
 /**
- * Third section: what I care about and how I work. Everything fades up into place on first view,
- * one after another. First a large statement in the display face,
- * centred, whose words fill from dim to white in reading order as it scrolls through the screen
- * (after Orvante Agency's manifesto on MotionSites); then a smaller white paragraph over two
- * lines, and a "Get in touch" button. Copy: `ABOUT_F` (first entry = statement,
- * second = paragraph).
+ * Second section on the page: what I care about and how I work, as one block of body-size text in
+ * three short paragraphs, centred. Its words fill from dim to white in reading order as it scrolls
+ * through the screen (after Orvante Agency's manifesto on MotionSites), then a "Get in touch"
+ * button. Copy: `ABOUT_F[0]`; a "\n" starts a new paragraph.
  */
 export function AboutF() {
   const reduce = useReducedMotion()
@@ -27,7 +25,7 @@ export function AboutF() {
   // The statement fills while it travels from low on the screen to a bit above the middle.
   const statementRef = useRef<HTMLParagraphElement>(null)
   const { scrollYProgress } = useScroll({ target: statementRef, offset: ['start 0.85', 'end 0.45'] })
-  const [statement, paragraph] = ABOUT_F
+  const [statement] = ABOUT_F
   // Words in reading order; a "\n" in the copy starts a new paragraph (rendered as a break).
   const words = statement
     .map((seg) => seg.t)
@@ -43,11 +41,11 @@ export function AboutF() {
       <motion.p
         {...rise(0)}
         ref={statementRef}
-        className="max-w-[74rem] font-display text-[clamp(1.6rem,2.9vw,3rem)] font-normal leading-[1.25] tracking-[-0.03em] text-fg [text-wrap:balance]"
+        className="max-w-[44rem] text-[17px] font-medium leading-[1.55] tracking-[-0.01em] text-fg md:text-[20px] [text-wrap:balance]"
       >
         {words.map((word, i) =>
           word === '\n' ? (
-            <span key={i} aria-hidden className="block h-[0.55em]" />
+            <span key={i} aria-hidden className="block h-[0.9em]" />
           ) : (
             <span key={i}>
               {i > 0 && words[i - 1] !== '\n' && ' '}
@@ -59,14 +57,8 @@ export function AboutF() {
         )}
       </motion.p>
 
-      <motion.p
-        {...rise(0.15)}
-        className="mt-[max(3.5rem,8vh)] max-w-[48rem] text-[17px] font-medium leading-[1.55] tracking-[-0.01em] text-fg md:text-[20px] [text-wrap:balance]"
-      >
-        {paragraph.map((seg) => seg.t).join('')}
-      </motion.p>
 
-      <motion.div {...rise(0.3)} className="mt-8 flex justify-center">
+      <motion.div {...rise(0.2)} className="mt-10 flex justify-center">
         <Button asChild variant="outline" size="lg" className="h-12 px-6">
           <a href={`mailto:${CONTACT_EMAIL}`}>
             <TextRoll>Get in touch</TextRoll>

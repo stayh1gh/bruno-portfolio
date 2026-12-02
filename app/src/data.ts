@@ -42,9 +42,7 @@ export const HERO = {
 export const ABOUT_F: { t: string; quiet?: boolean }[][] = [
   [
     { t: 'Tools change fast, but principles stay the same: I design things that feel clear, smooth and intuitive.\n' },
-    { t: 'In the age of AI, code is cheap; deciding what to build isn’t. It’s not about speed, it’s about where your product should go.' },
-  ],
-  [
+    { t: 'In the age of AI, code is cheap; deciding what to build isn’t. It’s not about speed, it’s about where your product should go.\n' },
     { t: 'I work across the whole process, from analyzing data and thinking about the user to sketching the idea, building the system and shipping the real thing.' },
   ],
 ]
