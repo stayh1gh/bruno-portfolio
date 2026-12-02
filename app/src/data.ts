@@ -304,11 +304,12 @@ export const CAREER: Job[] = [
   {
     company: 'Smartify',
     role: 'Product Designer, freelance',
-    location: 'Remote (UK)',
+    location: 'Remote (London, UK)',
     period: '2022',
     logo: '/images/logos/smartify.svg',
     mask: true,
-    summary: 'Redesigned the whole mobile app of an arts and culture platform that helps people get more out of every museum visit.',
+    summary:
+      'Remote for London, UK. As a freelancer at Smartify, I co-designed the new mobile app and led the design system for an app that makes museums accessible worldwide.',
   },
   {
     company: 'frete.com',
