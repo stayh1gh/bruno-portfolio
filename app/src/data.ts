@@ -294,12 +294,12 @@ export const CAREER: Job[] = [
   },
   {
     company: 'Tribe',
-    role: 'Product Designer',
+    role: 'Head of Design',
     location: 'Remote (US)',
     period: '2022 — 2023',
     logo: '/images/logos/tribe.png',
     summary:
-      'Remote for US. I led the design work and a design team of 3, from developing insights to defining and prioritizing opportunity areas and designing concepts.',
+      'Remote for the US. I led the design work and a team of three designers, from developing insights to defining and prioritizing opportunity areas and designing concepts.',
   },
   {
     company: 'Smartify',
