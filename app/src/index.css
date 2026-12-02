@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/lexend-deca';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  /* Option F display face, big headlines only: Tosh A from Adobe Fonts (the kit is linked in
+     index.html), two weights, 400 and 700. The kit also has Tosh B (a little narrower) and Lexend
+     Deca. Tried before: Bricolage Grotesque Variable (its npm package is still installed), Lexend
+     Deca. */
+  --font-display: 'Lexend Deca Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-fg: var(--accent-fg);
+}
+
+/* Palette: black background, shades of blue (Bruno's pick, 2026-11-24). Text accents: electric blue (a) and ice blue (b). */
+:root {
+  --bg: #000000;
+  --fg: #e8eef8;
+  --muted: #9aa6ba;
+  --subtle: #6e788c;
+  --line: rgb(170 190 255 / 0.11);
+  --card: #0b0c12;
+  --accent: #5b86ff;
+  --accent-2: #b9d5ff;
+  --accent-fg: #000000;
+  --ring-core: #a9e2ff;
+  --ring-mid: #4f8dff;
+  --ring-glow: #2b3dff;
+}
+
+html {
+  /* Matches the bottom of the space painting (components/space-backdrop.tsx). */
+  background: #06080c;
+  color: var(--fg);
+  scrollbar-gutter: stable;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  /* Transparent: the fixed space backdrop (components/space-backdrop.tsx) shows through. */
+  background: transparent;
+  font-family: var(--font-sans);
+  font-feature-settings: 'ss01', 'cv11';
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Story: each typed character fades and un-blurs in. */
+@keyframes char-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(0.06em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.char {
+  display: inline-block;
+  white-space: pre;
+  animation: char-in 0.5s cubic-bezier(0.25, 0.6, 0.25, 1) both;
+}
+
+
+@keyframes wheel {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(5px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .char { animation: none; }
+}
+
+/* Story: letters not typed yet keep their space so the text never shifts. */
+.char-wait {
+  display: inline-block;
+  white-space: pre;
+  opacity: 0;
+}
+
+/* Custom cursor (components/cursor.tsx): hide the system pointer on mouse/trackpad devices. */
+html.custom-cursor,
+html.custom-cursor * {
+  cursor: none !important;
+}
+
+/* Option F hero: the typing caret blinks while a phrase is on hold. */
+@keyframes caret {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
+
+
+/* Carousel (work.tsx Drift): pointing at a project dims the others, so the one under the
+   pointer is the only one lit. Mouse/trackpad only; not while the row is being dragged. */
+.drift-row > li { transition: filter 0.5s cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) {
+  .drift-row:not([data-dragging]):has(> li:hover) > li:not(:hover) { filter: brightness(0.38) saturate(0.7); }
+}
+
+/* Volume slider (sound-toggle.tsx): a thin track, filled up to the level (--v), with a small dot. */
+.volume-range {
+  appearance: none;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+.volume-range::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-fg) var(--v), color-mix(in oklab, var(--color-fg) 18%, transparent) var(--v));
+}
+.volume-range::-moz-range-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-fg) var(--v), color-mix(in oklab, var(--color-fg) 18%, transparent) var(--v));
+}
+.volume-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--color-fg);
+  transition: transform 0.2s;
+}
+.volume-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-fg);
+}
+.volume-range:hover::-webkit-slider-thumb,
+.volume-range:focus-visible::-webkit-slider-thumb { transform: scale(1.3); }
+.volume-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent-2) 60%, transparent); }
+
+/* A project is open (project-view.tsx): the page fades back to the stars, after the other cards
+   have started to slide away; it comes back at once when the project closes. */
+.page-fade {
+  transition: opacity 0.5s ease;
+}
+html[data-project-open] .page-fade {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease 0.3s;
+}
+html[data-overlay-floating] .page-fade {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+/* The "Get in touch" rocket, about to launch: a quick, small shudder with a slight lift. */
+@keyframes rocket-tremble {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-0.6px, -0.8px) rotate(-4deg); }
+  40% { transform: translate(0.7px, -1.4px) rotate(3deg); }
+  60% { transform: translate(-0.5px, -1px) rotate(-3deg); }
+  80% { transform: translate(0.6px, -1.6px) rotate(4deg); }
+}
