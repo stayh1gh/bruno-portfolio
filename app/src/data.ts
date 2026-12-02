@@ -25,11 +25,11 @@ export const HERO = {
   lines: ['bruno paradas', 'design engineer', 'product designer', 'design systems'],
   /** Bold parts (`b`) are the keywords, like the reference's Montserrat body. */
   blurb: [
-    { t: '8+ years across ' },
-    { t: 'user-centered digital products', b: true },
-    { t: ', ' },
+    { t: '8+ years designing ' },
+    { t: 'web and mobile products', b: true },
+    { t: ' and the ' },
     { t: 'design systems', b: true },
-    { t: ', web and mobile experiences, and ' },
+    { t: ' behind them, and lately, ' },
     { t: 'AI-native workflows', b: true },
     { t: '.' },
   ] as { t: string; b?: boolean }[],
