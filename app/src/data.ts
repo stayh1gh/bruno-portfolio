@@ -275,7 +275,7 @@ export const CAREER: Job[] = [
   },
   {
     company: 'Walmart Marketplace',
-    role: 'Senior Product Designer (Contractor)',
+    role: 'Senior Product Designer, contractor',
     location: 'Remote (US)',
     period: '2024 — 2025',
     logo: '/images/logos/walmart.svg',
