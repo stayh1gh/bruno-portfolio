@@ -276,11 +276,11 @@ export const CAREER: Job[] = [
   {
     company: 'Walmart Marketplace',
     role: 'Senior Product Designer, contractor',
-    location: 'Remote (US)',
+    location: 'Remote (Arkansas)',
     period: '2024 — 2025',
     logo: '/images/logos/walmart.svg',
     mask: true,
-    summary: 'I designed B2B tools for Walmart Marketplace sellers, turning complex problems into simple experiences.',
+    summary: 'Remote for Arkansas. I designed B2B tools for Walmart Marketplace sellers, turning complex problems into simple experiences.',
   },
   { company: 'MillionPugs', role: 'Senior Product Designer', location: 'Remote (PL)', period: '2023 — 2024', logo: '/images/logos/millionpugs.svg', mask: true },
   { company: 'Tribe', role: 'Product Designer', location: 'Remote (US)', period: '2022 — 2023', logo: '/images/logos/tribe.png' },
