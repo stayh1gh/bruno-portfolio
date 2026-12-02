@@ -263,7 +263,7 @@ export const CAREER: Job[] = [
     period: '2024 — now',
     logo: '/images/logos/buzzfeed.png',
     summary:
-      'I design across BuzzFeed’s brands, covering mobile apps, web experiences, games and internal tools, from research to production, in close partnership with Product, Engineering and Editorial.',
+      'Remote for New York. I design across BuzzFeed’s brands, covering mobile apps, web experiences, games and internal tools, from research to production.',
   },
   // TODO(Bruno): years and a one-line summary.
   { company: 'Katapult Labs', role: 'Design Engineer', location: '', period: '' },
