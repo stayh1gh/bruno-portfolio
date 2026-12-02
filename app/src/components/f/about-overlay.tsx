@@ -70,7 +70,9 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
   const [active, setActive] = useState(-1)
 
   const { scrollYProgress } = useScroll({ container: scrollRef, target: listRef, offset: ['start 45%', 'end 45%'] })
-  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.0005 })
+  // The glowing point eases a little behind the scroll; the jobs react to the scroll itself, so
+  // summaries open right as the line reaches them.
+  const progress = useSpring(scrollYProgress, { stiffness: 320, damping: 36, restDelta: 0.0005 })
 
   // Offsets, not bounding rects (the list rises in with a transform). Re-measured as summaries open.
   useLayoutEffect(() => {
@@ -90,10 +92,11 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
   const last = ys[ys.length - 1] ?? 0
   const tip = useTransform(progress, (v) => Math.min(Math.max(v * h, first), last))
   const fillHeight = useTransform(tip, (y) => y - first)
-  useMotionValueEvent(tip, 'change', (y) => {
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    const y = Math.min(Math.max(v * h, first), last)
     let idx = -1
     ys.forEach((dy, i) => {
-      if (y >= dy - 1 && (i > 0 || progress.get() > 0.001)) idx = i
+      if (y >= dy - 1 && (i > 0 || v > 0.001)) idx = i
     })
     setActive(idx)
   })
@@ -134,15 +137,15 @@ function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolea
         ref={dotRef}
         aria-hidden
         className={cn(
-          'absolute -left-8 top-[calc(2rem+9px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(2.5rem+12px)]',
+          'absolute -left-8 top-[calc(2rem+10px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(2.5rem+14px)]',
           on ? 'border-white bg-white shadow-[0_0_12px_var(--accent)]' : 'border-line bg-bg',
         )}
       />
       {/* After brittanychiang.com's experience list: a small period on the left, role · company beside it. */}
       <div className="grid gap-x-8 gap-y-2 md:grid-cols-[9.5rem_1fr]">
-        <span className="pt-0.5 text-[12px] font-medium uppercase tracking-[0.06em] text-subtle md:pt-1.5">{job.period}</span>
+        <span className="pt-0.5 text-[13px] font-medium uppercase tracking-[0.06em] text-subtle md:pt-2">{job.period}</span>
         <div>
-          <p className="text-[17px] font-medium leading-snug md:text-[18px]">
+          <p className="text-[18px] font-medium leading-snug md:text-[20px]">
             <span className="text-fg">{job.company}</span>
             <span className="text-subtle"> · </span>
             <span className="text-muted">{job.role}</span>
@@ -150,12 +153,12 @@ function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolea
           {job.summary && (
             <div
               className={cn(
-                'grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(.2,.7,.2,1)]',
+                'grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.2,.7,.2,1)]',
                 open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
               )}
             >
               <p className="overflow-hidden">
-                <span className="block max-w-[36rem] pt-2 text-[15px] leading-[1.65] text-muted md:text-[16px]">{job.summary}</span>
+                <span className="block max-w-[38rem] pt-2 text-[16px] leading-[1.65] text-muted md:text-[17px]">{job.summary}</span>
               </p>
             </div>
           )}
