@@ -35,7 +35,7 @@ export function About({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | nul
  * A straight line through each job's dot. As the panel scrolls, a small glowing point travels down it
  * (following a reading line 72% down the panel), the line fills behind it, and each dot lights up as it passes.
  */
-export function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
+function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
   const reduce = useReducedMotion()
   const listRef = useRef<HTMLOListElement>(null)
   const dotRefs = useRef<(HTMLSpanElement | null)[]>([])

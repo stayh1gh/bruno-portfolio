@@ -70,14 +70,11 @@ export const STATEMENT: { t: string; quiet?: boolean }[][] = [
   ],
 ]
 
-/**
- * The About overlay's longer description, one paragraph per entry.
- * TODO(Bruno): placeholder, put together from the old story copy; Bruno will send the real text.
- */
+/** The About overlay's longer description, one paragraph per entry (Bruno's copy, 2026-12-02). */
 export const ABOUT_LONG: string[] = [
-  'Hi, I’m Bruno Paradas, a Design Engineer from Brazil.',
-  'For eight years I’ve designed mobile and web products for B2C and B2B, built design systems and led multidisciplinary teams.',
-  'These days I design, build and ship web products, working where design meets code. I’m at BuzzFeed now; before that, Walmart, frete.com, Loadsmart and Jusbrasil.',
+  'I’m a Senior Product Designer and Design Engineer with 8+ years designing web and mobile products and the design systems behind them, across media, marketplaces, logistics, culture and gaming, taking them from research to production.',
+  'I work as an AI-native designer-builder. I enjoy building agent workflows that take a feature from research to production. They speed up my process and cut out repetitive steps, giving me time to make better decisions, analyze data, work with stakeholders and decide what’s worth building next.',
+  'I love working with design systems. I’ve built them before and after AI, and today I design them for two audiences: the people who use them and the agents that build with them.',
 ]
 
 /** The long version of the story, saved for the About overlay. */
@@ -255,6 +252,8 @@ export type Job = {
   summary?: string
 }
 
+// TODO(Bruno): a one-line summary for Walmart Marketplace, MillionPugs, Tribe and Loadsmart (shown in the
+// About overlay as each row scrolls into view; rows without one simply don't open).
 export const CAREER: Job[] = [
   {
     company: 'BuzzFeed',
@@ -268,8 +267,23 @@ export const CAREER: Job[] = [
   { company: 'Walmart Marketplace', role: 'Product Designer', location: 'Remote (US)', period: '2024 — 2025', logo: '/images/logos/walmart.svg', mask: true },
   { company: 'MillionPugs', role: 'Product Designer', location: 'Remote (PL)', period: '2023 — 2024', logo: '/images/logos/millionpugs.svg', mask: true },
   { company: 'Tribe', role: 'Product Designer', location: 'Remote (US)', period: '2022 — 2023', logo: '/images/logos/tribe.png' },
-  { company: 'Smartify', role: 'Product Designer (Contract)', location: 'Remote (UK)', period: '2022', logo: '/images/logos/smartify.svg', mask: true },
-  { company: 'frete.com', role: 'Design System Manager', location: 'Remote (BR)', period: '2021 — 2022', logo: '/images/logos/frete.png' },
+  {
+    company: 'Smartify',
+    role: 'Product Designer (Contract)',
+    location: 'Remote (UK)',
+    period: '2022',
+    logo: '/images/logos/smartify.svg',
+    mask: true,
+    summary: 'Redesigned the whole mobile app of an arts and culture platform that helps people get more out of every museum visit.',
+  },
+  {
+    company: 'frete.com',
+    role: 'Design System Manager',
+    location: 'Remote (BR)',
+    period: '2021 — 2022',
+    logo: '/images/logos/frete.png',
+    summary: 'Led the team that created the new visual identity and design system of a digital freight platform connecting shippers and drivers.',
+  },
   { company: 'Loadsmart', role: 'Product Designer', location: 'Remote (US)', period: '2021', logo: '/images/logos/loadsmart.png' },
 ]
 
