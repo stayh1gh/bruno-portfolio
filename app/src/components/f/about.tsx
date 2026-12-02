@@ -8,7 +8,7 @@ import { TextRoll } from '../fx/text-roll'
 import { EXPO, GUTTER } from './option'
 
 /**
- * Second section on the page: what I care about and how I work, as one block of body-size text in
+ * Second section on the page: what I care about and how I work, as one block of large body text in
  * three short paragraphs, centred. Its words fill from dim to white in reading order as it scrolls
  * through the screen (after Orvante Agency's manifesto on MotionSites), then a "Get in touch"
  * button. Copy: `ABOUT_F[0]`; a "\n" starts a new paragraph.
@@ -41,7 +41,7 @@ export function AboutF() {
       <motion.p
         {...rise(0)}
         ref={statementRef}
-        className="max-w-[44rem] text-[17px] font-medium leading-[1.55] tracking-[-0.01em] text-fg md:text-[20px] [text-wrap:balance]"
+        className="max-w-[52rem] text-[20px] font-medium leading-[1.5] tracking-[-0.015em] text-fg md:text-[26px] [text-wrap:balance]"
       >
         {words.map((word, i) =>
           word === '\n' ? (
