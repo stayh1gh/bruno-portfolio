@@ -31,11 +31,11 @@ const rise = (i: number) => ({
 
 function AboutContent({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
   return (
-    <div className="mx-auto max-w-[60rem] pb-[20vh] pt-6 md:pt-2">
+    <div className="mx-auto max-w-[66rem] pb-[20vh] pt-6 md:pt-2">
       <motion.h2 {...rise(0)} className="font-display text-[clamp(2rem,3.6vw,3rem)] font-normal leading-none tracking-[-0.035em] text-fg">
         About
       </motion.h2>
-      <div className="mt-7 flex max-w-[46rem] flex-col gap-4 md:mt-9">
+      <div className="mt-7 flex max-w-[58rem] flex-col gap-4 md:mt-9">
         {ABOUT_LONG.map((t, i) => (
           <motion.p key={t} {...rise(i + 1)} className="text-[16px] leading-[1.6] text-fg/90 md:text-[18px]">
             {t}
@@ -102,10 +102,10 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
       {ys.length > 1 && (
         <div aria-hidden className="pointer-events-none absolute left-[5px] w-[2px]" style={{ top: first, height: last - first }}>
           <div className="absolute inset-0 rounded-full bg-line" />
-          <motion.div className="absolute inset-x-0 top-0 rounded-full bg-accent/70" style={{ height: reduce ? last - first : fillHeight }} />
+          <motion.div className="absolute inset-x-0 top-0 rounded-full bg-fg/25" style={{ height: reduce ? last - first : fillHeight }} />
           {!reduce && (
             <motion.span
-              className="absolute left-1/2 top-0 size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_8px_2px_var(--accent)]"
+              className="absolute left-1/2 top-0 size-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg/90 shadow-[0_0_6px_1px_rgb(232_238_248/0.35)]"
               style={{ y: fillHeight }}
             />
           )}
@@ -133,8 +133,8 @@ function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolea
         ref={dotRef}
         aria-hidden
         className={cn(
-          'absolute -left-8 top-[calc(2rem+10px)] size-3 -translate-y-1/2 rounded-full border-2 transition-all duration-500 md:-left-10 md:top-[calc(2.5rem+14px)]',
-          on ? 'border-white bg-white shadow-[0_0_12px_var(--accent)]' : 'border-line bg-bg',
+          'absolute -left-8 top-[calc(2rem+10px)] size-3 -translate-y-1/2 rounded-full border transition-all duration-700 md:-left-10 md:top-[calc(2.5rem+14px)]',
+          on ? 'border-fg/60 bg-fg/60' : 'border-line bg-bg',
         )}
       />
       {/* After brittanychiang.com's experience list: a small period on the left, role · company beside it. */}
@@ -149,12 +149,12 @@ function JobRow({ job, on, open, dotRef }: { job: Job; on: boolean; open: boolea
           {job.summary && (
             <div
               className={cn(
-                'grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.2,.7,.2,1)]',
+                'grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(.4,0,.2,1)]',
                 open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
               )}
             >
               <p className="overflow-hidden">
-                <span className="block max-w-[38rem] pt-2 text-[16px] leading-[1.65] text-muted md:text-[17px]">{job.summary}</span>
+                <span className="block max-w-[46rem] pt-2 text-[16px] leading-[1.65] text-muted md:text-[17px]">{job.summary}</span>
               </p>
             </div>
           )}
