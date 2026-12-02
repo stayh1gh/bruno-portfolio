@@ -253,7 +253,7 @@ export type Job = {
   summary?: string
 }
 
-// TODO(Bruno): a one-line summary for Walmart Marketplace, MillionPugs, Tribe and Loadsmart (shown in the
+// TODO(Bruno): a one-line summary for MillionPugs, Tribe and Loadsmart (shown in the
 // About overlay as each row scrolls into view; rows without one simply don't open).
 export const CAREER: Job[] = [
   {
@@ -273,7 +273,15 @@ export const CAREER: Job[] = [
     summary:
       'Remote for US clients. As a designer-engineer, I designed and built an AI-native platform that lets talent decide what brands can generate with their likeness.',
   },
-  { company: 'Walmart Marketplace', role: 'Product Designer', location: 'Remote (US)', period: '2024 — 2025', logo: '/images/logos/walmart.svg', mask: true },
+  {
+    company: 'Walmart Marketplace',
+    role: 'Product Designer (Contractor)',
+    location: 'Remote (US)',
+    period: '2024 — 2025',
+    logo: '/images/logos/walmart.svg',
+    mask: true,
+    summary: 'I designed B2B tools for Walmart Marketplace sellers, turning complex problems into simple experiences.',
+  },
   { company: 'MillionPugs', role: 'Product Designer', location: 'Remote (PL)', period: '2023 — 2024', logo: '/images/logos/millionpugs.svg', mask: true },
   { company: 'Tribe', role: 'Product Designer', location: 'Remote (US)', period: '2022 — 2023', logo: '/images/logos/tribe.png' },
   {
