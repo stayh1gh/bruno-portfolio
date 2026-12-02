@@ -28,9 +28,11 @@ export function AboutF() {
   const statementRef = useRef<HTMLParagraphElement>(null)
   const { scrollYProgress } = useScroll({ target: statementRef, offset: ['start 0.85', 'end 0.45'] })
   const [statement, paragraph] = ABOUT_F
+  // Words in reading order; a "\n" in the copy starts a new paragraph (rendered as a break).
   const words = statement
     .map((seg) => seg.t)
     .join('')
+    .replace(/\n/g, ' \n ')
     .split(' ')
     .filter(Boolean)
   const n = words.length
@@ -43,14 +45,18 @@ export function AboutF() {
         ref={statementRef}
         className="max-w-[74rem] font-display text-[clamp(1.6rem,2.9vw,3rem)] font-normal leading-[1.25] tracking-[-0.03em] text-fg [text-wrap:balance]"
       >
-        {words.map((word, i) => (
-          <span key={i}>
-            {i > 0 && ' '}
-            <Word progress={scrollYProgress} range={[i / (n + EDGE), (i + EDGE) / (n + EDGE)]} still={!!reduce}>
-              {word}
-            </Word>
-          </span>
-        ))}
+        {words.map((word, i) =>
+          word === '\n' ? (
+            <span key={i} aria-hidden className="block h-[0.55em]" />
+          ) : (
+            <span key={i}>
+              {i > 0 && words[i - 1] !== '\n' && ' '}
+              <Word progress={scrollYProgress} range={[i / (n + EDGE), (i + EDGE) / (n + EDGE)]} still={!!reduce}>
+                {word}
+              </Word>
+            </span>
+          ),
+        )}
       </motion.p>
 
       <motion.p
