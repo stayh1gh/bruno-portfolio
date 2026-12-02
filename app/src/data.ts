@@ -286,7 +286,7 @@ export const CAREER: Job[] = [
   { company: 'Tribe', role: 'Product Designer', location: 'Remote (US)', period: '2022 — 2023', logo: '/images/logos/tribe.png' },
   {
     company: 'Smartify',
-    role: 'Product Designer (Contract)',
+    role: 'Product Designer, freelance',
     location: 'Remote (UK)',
     period: '2022',
     logo: '/images/logos/smartify.svg',
