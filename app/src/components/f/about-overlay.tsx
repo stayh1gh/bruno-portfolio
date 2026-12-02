@@ -7,17 +7,17 @@ import { Overlay } from '../overlay'
 import { EXPO } from './option'
 
 /**
- * About, as an overlay over the page (like the earlier versions): a longer description of me, then
- * my work experience as rows (a small period, then company · role and a summary) on a timeline: as the
- * panel scrolls, a glowing point travels down the line, the line fills behind it, and each job's dot
- * lights up and its one-line summary opens as the point reaches it. Opened from the nav's About link and the
- * "about" planet; Esc, Close, a click outside and the back button close it.
+ * About, on a glass card floating over the stars (like Designs and an open project): a longer
+ * description of me, then my work experience as rows (a small period, then company · role and a
+ * summary) on a timeline. As the card scrolls, a glowing point travels down the line, the line fills
+ * behind it, and each job's dot lights up and its summary opens as the point reaches it. Opened from
+ * the nav's About link and the "about" planet; Esc, Close, a click outside and the back button close it.
  */
 export function AboutOverlay() {
   const open = useOverlayOpen('about')
   useEffect(onOverlayHistory, [])
   return (
-    <Overlay open={open} label="About" onClose={() => closeOverlay()}>
+    <Overlay open={open} label="About" onClose={() => closeOverlay()} floating>
       {(scrollRef) => <AboutContent scrollRef={scrollRef} />}
     </Overlay>
   )
@@ -52,7 +52,7 @@ function AboutContent({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | nul
 /**
  * The jobs on a line through each one's dot. A small glowing point travels down the line as you
  * scroll, the line fills behind it and each job lights up as it passes. It starts when the list's top
- * reaches the middle of the panel and reaches the last job when the list's end is near the bottom,
+ * reaches 40% down the card and reaches the last job when the list's end is near the bottom,
  * so it runs a little ahead of the scroll and needs no empty space after the list.
  * A job shows only company · role until the point reaches it; then its summary opens (and closes
  * again if you scroll back above it).
@@ -65,7 +65,7 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
   const [h, setH] = useState(0)
   const [active, setActive] = useState(-1)
 
-  const { scrollYProgress } = useScroll({ container: scrollRef, target: listRef, offset: ['start 50%', 'end 85%'] })
+  const { scrollYProgress } = useScroll({ container: scrollRef, target: listRef, offset: ['start 40%', 'end 85%'] })
   // The glowing point eases a little behind the scroll; the jobs react to the scroll itself, so
   // summaries open right as the line reaches them.
   const progress = useSpring(scrollYProgress, { stiffness: 320, damping: 36, restDelta: 0.0005 })

@@ -116,7 +116,7 @@ function Panel({ open, project }: { open: NonNullable<OpenState>; project: Proje
         }
         transition={phase === 'closing' ? shrink : grow}
         onAnimationComplete={() => (phase === 'closing' ? finishClose() : settleOpen())}
-        className="absolute overflow-hidden border border-fg/[0.12] bg-[#0a0d13] shadow-[0_40px_120px_-20px_rgb(0_0_0/0.8),0_0_80px_-10px_rgb(91_134_255/0.12)]"
+        className="absolute overflow-hidden border border-fg/[0.12] bg-[#0a0d13]/45 shadow-[0_40px_120px_-20px_rgb(0_0_0/0.8),0_0_80px_-10px_rgb(91_134_255/0.12)] backdrop-blur-[3px]"
       >
         {/* The page: the title screen, then the case study. It scrolls inside the panel. */}
         <AnimatePresence>
