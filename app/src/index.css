@@ -174,3 +174,12 @@ html[data-overlay-floating] .page-fade {
   pointer-events: none;
   transition: opacity 0.6s ease;
 }
+
+/* The "Get in touch" rocket, about to launch: a quick, small shudder with a slight lift. */
+@keyframes rocket-tremble {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-0.6px, -0.8px) rotate(-4deg); }
+  40% { transform: translate(0.7px, -1.4px) rotate(3deg); }
+  60% { transform: translate(-0.5px, -1px) rotate(-3deg); }
+  80% { transform: translate(0.6px, -1.6px) rotate(4deg); }
+}

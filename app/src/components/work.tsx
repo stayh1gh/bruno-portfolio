@@ -62,7 +62,7 @@ export function Work() {
   )
 }
 
-/** The moving row. Each card is placed by hand every frame, wrapping to the end once it is off screen. */
+/** The moving row. Each card is placed by hand every frame; the row drifts to its end (the last card) and stops. */
 export function Drift({
   cardClass = CARD,
   gap = GAP,
@@ -91,36 +91,44 @@ export function Drift({
     if (!row) return
     const n = FEATURED.length
     let step = 0 // one card plus the gap
+    let width = 0 // the row's visible width
     const measure = () => {
       step = (cardRefs.current[0]?.offsetWidth ?? 0) + gap
+      width = row.clientWidth
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(row)
 
+    // The row has an end: it scrolls from the first card (at `inset`) until the last card sits
+    // `inset` from the right edge, and no further.
+    const maxOffset = () => Math.max(0, inset * 2 + n * step - gap - width)
+
     let raf = 0
     let running = false
     let last = performance.now()
-    let travelled = 0 // in card steps
-    let speed = SPEED
+    let offset = 0 // px scrolled
+    let speed = SPEED // drift, in card steps per second
     let fling = 0 // extra speed left over from a drag, in steps per second; fades out
     const place = () => {
       for (let i = 0; i < n; i++) {
         const el = cardRefs.current[i]
-        if (!el) continue
-        // From one step off the left edge (hidden) up to the end of the row.
-        const slot = (((i - travelled + 1) % n) + n) % n
-        el.style.transform = `translate3d(${(slot - 1) * step + inset}px, 0, 0)`
+        if (el) el.style.transform = `translate3d(${i * step + inset - offset}px, 0, 0)`
       }
     }
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       if (!drag.on) {
-        // Ease to a stop under the pointer, and back up to speed after.
-        speed += ((hover.current ? 0 : SPEED) - speed) * (1 - Math.pow(0.02, dt))
+        const max = maxOffset()
+        // Drift toward the end and come to rest there; ease to a stop under the pointer too.
+        speed += ((hover.current || offset >= max - 1 ? 0 : SPEED) - speed) * (1 - Math.pow(0.02, dt))
         fling *= Math.pow(0.08, dt)
-        travelled = (((travelled + (speed + fling) * dt) % n) + n) % n
+        offset += (speed + fling) * step * dt
+        // Thrown past either end: glide back inside.
+        const back = Math.pow(0.0005, dt)
+        if (offset > max) offset = max + (offset - max) * back
+        if (offset < 0) offset *= back
       }
       place()
       raf = requestAnimationFrame(frame)
@@ -149,7 +157,8 @@ export function Drift({
         row.setPointerCapture(e.pointerId)
         row.dataset.dragging = ''
       }
-      travelled = (((travelled - dx / step) % n) + n) % n
+      // Past either end the row resists, like pulling against a band.
+      offset -= offset < 0 || offset > maxOffset() ? dx * 0.35 : dx
       const dt = Math.max(1, e.timeStamp - drag.t) / 1000
       drag.t = e.timeStamp
       // Smoothed release speed, in steps per second (moving right = going back).
