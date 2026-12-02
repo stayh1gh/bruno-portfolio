@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import { ABOUT_LONG, CAREER, type Job } from '@/data'
-import { closeAbout, useAboutOpen } from '@/lib/about-open'
+import { closeOverlay, onOverlayHistory, useOverlayOpen } from '@/lib/overlays'
 import { cn } from '@/lib/utils'
 import { Overlay } from '../overlay'
 import { EXPO } from './option'
@@ -14,16 +14,10 @@ import { EXPO } from './option'
  * "about" planet; Esc, Close, a click outside and the back button close it.
  */
 export function AboutOverlay() {
-  const open = useAboutOpen()
-  useEffect(() => {
-    const onPop = () => {
-      if (!history.state?.about) closeAbout(true)
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  const open = useOverlayOpen('about')
+  useEffect(onOverlayHistory, [])
   return (
-    <Overlay open={open} label="About" onClose={() => closeAbout()}>
+    <Overlay open={open} label="About" onClose={() => closeOverlay()}>
       {(scrollRef) => <AboutContent scrollRef={scrollRef} />}
     </Overlay>
   )

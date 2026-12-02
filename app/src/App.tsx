@@ -13,6 +13,7 @@ import { OrbitLinks } from './components/f/orbit-links'
 import { Contact } from './components/f/contact'
 import { ProjectView } from './components/f/project-view'
 import { AboutOverlay } from './components/f/about-overlay'
+import { DesignsOverlay } from './components/f/designs-overlay'
 
 /**
  * Option F: four sections and nothing else. Hero (name, edge to edge) → Featured work → About (what
@@ -48,6 +49,7 @@ export default function App() {
       </div>
       <ProjectView />
       <AboutOverlay />
+      <DesignsOverlay />
       <Cursor />
     </MotionConfig>
   )

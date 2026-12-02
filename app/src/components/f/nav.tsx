@@ -6,7 +6,7 @@ import { Button, Glare } from '../ui/button'
 import { TextRoll } from '../fx/text-roll'
 import { Magnetic } from '../fx/magnetic'
 import { EXPO, GUTTER } from './option'
-import { openAbout } from '@/lib/about-open'
+import { openOverlay } from '@/lib/overlays'
 
 /**
  * Top bar: the wordmark, two in-page links and the contact button. (The sound control sits in the
@@ -44,7 +44,7 @@ export function NavF({ go }: { go: boolean }) {
             href="?about"
             onClick={(e) => {
               e.preventDefault()
-              openAbout()
+              openOverlay('about')
             }}
             className={cn(link, 'max-sm:hidden')}
           >

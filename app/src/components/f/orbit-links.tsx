@@ -3,7 +3,7 @@ import { useReducedMotion } from 'motion/react'
 import { CONTACT_EMAIL, LINKS } from '@/data'
 import { cn } from '@/lib/utils'
 import { GUTTER } from './option'
-import { openAbout } from '@/lib/about-open'
+import { openOverlay } from '@/lib/overlays'
 
 /**
  * Links, as a small solar system (after shaahid.in's link grid and his orbiting work ring): an
@@ -15,14 +15,13 @@ import { openAbout } from '@/lib/about-open'
 type Planet = { label: string; href: string; external?: boolean; size: number; orbit: 0 | 1 | 2; onOpen?: () => void }
 
 const PLANETS: Planet[] = [
-  // TODO(Bruno): "designs" has no page of its own yet, so it goes to Featured work for now.
   { label: 'contact', href: '#contact', size: 84, orbit: 0 },
   { label: 'email', href: `mailto:${CONTACT_EMAIL}`, size: 80, orbit: 0 },
   { label: 'resume', href: LINKS.resume, external: true, size: 90, orbit: 1 },
   { label: 'linkedin', href: LINKS.linkedin, external: true, size: 94, orbit: 1 },
-  { label: 'designs', href: '#work', size: 100, orbit: 2 },
+  { label: 'designs', href: '?designs', size: 100, orbit: 2, onOpen: () => openOverlay('designs') },
   { label: 'dribbble', href: LINKS.dribbble, external: true, size: 88, orbit: 2 },
-  { label: 'about', href: '?about', size: 82, orbit: 2, onOpen: openAbout },
+  { label: 'about', href: '?about', size: 82, orbit: 2, onOpen: () => openOverlay('about') },
 ]
 
 // Radius as a share of the outer orbit, seconds per turn, starting angle. The planets on an orbit
