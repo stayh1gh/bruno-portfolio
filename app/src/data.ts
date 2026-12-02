@@ -327,6 +327,15 @@ export const CAREER: Job[] = [
     logo: '/images/logos/loadsmart.png',
     summary: 'Remote for Chicago. At Loadsmart, I owned the design of the new carrier mobile app and helped evolve Miranda, the company’s design system.',
   },
+  {
+    company: 'Jusbrasil',
+    // TODO(Bruno): confirm the title (Product Designer assumed).
+    role: 'Product Designer',
+    location: 'Brazil',
+    period: '2018 — 2021',
+    summary:
+      'At Jusbrasil, Brazil’s largest legal platform, I led the design system and designed a new mobile app from scratch, helping millions of people access public legal information.',
+  },
 ]
 
 export const CONTACT_EMAIL = 'bruno.paradas1@gmail.com'
