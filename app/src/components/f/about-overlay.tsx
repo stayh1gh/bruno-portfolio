@@ -37,7 +37,7 @@ const rise = (i: number) => ({
 
 function AboutContent({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
   return (
-    <div className="mx-auto max-w-[60rem] pb-[30vh] pt-6 md:pt-2">
+    <div className="mx-auto max-w-[60rem] pb-[60vh] pt-6 md:pt-2">
       <motion.h2 {...rise(0)} className="font-display text-[clamp(2rem,3.6vw,3rem)] font-normal leading-none tracking-[-0.035em] text-fg">
         About
       </motion.h2>
@@ -57,7 +57,7 @@ function AboutContent({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | nul
 
 /**
  * The jobs on a line through each one's dot. A small glowing point travels down the line following a
- * reading line 68% down the panel; the line fills behind it and each job lights up as it passes.
+ * reading line 45% down the panel (a little above the middle); the line fills behind it and each job lights up as it passes.
  * A job's summary opens the first time it lights up and stays open.
  */
 function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
@@ -69,7 +69,7 @@ function Timeline({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }
   const [active, setActive] = useState(-1)
   const [reached, setReached] = useState(-1) // furthest job lit so far (its summary stays open)
 
-  const { scrollYProgress } = useScroll({ container: scrollRef, target: listRef, offset: ['start 68%', 'end 68%'] })
+  const { scrollYProgress } = useScroll({ container: scrollRef, target: listRef, offset: ['start 45%', 'end 45%'] })
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.0005 })
 
   // Offsets, not bounding rects (the list rises in with a transform). Re-measured as summaries open.
