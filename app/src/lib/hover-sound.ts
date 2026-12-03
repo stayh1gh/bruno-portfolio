@@ -6,7 +6,7 @@
 import { soundEnabled, soundVolume } from './sound-pref'
 
 const TARGETS = 'a[href], button, [role="button"]'
-const VOLUME = 0.53 // at full slider (about 0.32 at the default level)
+const VOLUME = 0.53 // at full slider
 const GAP_MS = 70 // ignore hovers closer together than this, so sweeping over a row stays calm
 
 let ctx: AudioContext | null = null

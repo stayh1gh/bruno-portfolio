@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { LIVES, endGame, setGameLives, setGameMode, setGameMult, setGameNote, setGameScore, useGame } from '@/lib/game'
+import { setMusicMood } from '@/lib/game-music'
 import { playGameSound } from '@/lib/game-sound'
 import { cn } from '@/lib/utils'
 import { Button } from '../../ui/button'
@@ -21,28 +22,71 @@ import type { Game } from './engine'
  * The three.js part (engine.ts) is loaded on its own after the page, and only runs while the
  * hero is on screen. Reduced motion: no game at all, the hero is just the text.
  */
-// The corners of a hexagon (point up), and the three two-sided strokes that make it: one per life.
-const HEX = Array.from({ length: 7 }, (_, i) => {
-  const a = -Math.PI / 2 + (i * Math.PI) / 3
-  return [32 + Math.cos(a) * 25, 32 + Math.sin(a) * 25] as const
-})
-const mix = (a: readonly [number, number], b: readonly [number, number], t: number) => `${(a[0] + (b[0] - a[0]) * t).toFixed(1)},${(a[1] + (b[1] - a[1]) * t).toFixed(1)}`
-const HEX_PARTS = [0, 2, 4].map((i) => `${mix(HEX[i], HEX[i + 1], 0.16)} ${HEX[i + 1].join(',')} ${mix(HEX[i + 1], HEX[i + 2], 0.84)}`)
+// A heart on a 7 × 6 pixel grid.
+const HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...']
+const HEART_PIXELS = HEART.flatMap((row, y) => [...row].flatMap((c, x) => (c === 'X' ? [[x, y] as const] : [])))
 
-/** Lives left, as a small hexagon in three parts with the number inside. A part goes dark per life lost. */
-function LivesGauge({ lives }: { lives: number }) {
+/** Lives left, as three pixel hearts. A lost one goes dark. */
+function Lives({ lives }: { lives: number }) {
   return (
-    <div role="img" aria-label={`${lives} of ${LIVES} lives left`} className="flex w-16 flex-col items-center gap-1.5">
-      <div className="relative size-16">
-        <svg viewBox="0 0 64 64" className="size-full" fill="none" strokeWidth="4" strokeLinejoin="miter">
-          {HEX_PARTS.map((points, i) => (
-            <polyline key={i} points={points} className={cn('transition-[stroke] duration-500', i < lives ? 'stroke-fg' : 'stroke-fg/15')} />
-          ))}
+    <ul aria-label={`${lives} of ${LIVES} lives left`} className="flex gap-2">
+      {Array.from({ length: LIVES }, (_, i) => (
+        <li key={i}>
+          <svg viewBox="0 0 7 6" shapeRendering="crispEdges" className={cn('h-[18px] w-[21px] transition-[fill] duration-300', i < lives ? 'fill-fg' : 'fill-fg/15')}>
+            {HEART_PIXELS.map(([x, y]) => (
+              <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />
+            ))}
+          </svg>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A key on the keyboard. */
+function Key({ children }: { children: React.ReactNode }) {
+  return <kbd className="grid h-6 min-w-6 place-items-center rounded-md bg-fg/10 px-1.5 font-mono text-[11px] leading-none text-fg/80">{children}</kbd>
+}
+
+/** The controls, in the top right corner (mouse and trackpad only): move to steer, click to shoot, Esc stops, P pauses and resumes. */
+function Controls({ paused }: { paused: boolean }) {
+  const icon = 'size-4 text-fg/70'
+  const word = 'font-mono text-[11px] leading-none text-fg/70'
+  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+  return (
+    <ul className="flex items-center gap-5">
+      <li className="flex items-center gap-2.5" aria-label="Move the mouse to steer">
+        <Key>
+          <svg viewBox="0 0 16 16" {...line} className="size-3.5">
+            <path d="M8 1.333A4.667 4.667 0 0 1 12.667 6v4a4.667 4.667 0 0 1-9.334 0V6A4.667 4.667 0 0 1 8 1.333Z" />
+            <path d="M8 4v2.667" />
+          </svg>
+        </Key>
+        <span className={word}>move</span>
+      </li>
+      <li className="flex items-center gap-2.5" aria-label="Left click to shoot">
+        <Key>
+          <svg viewBox="0 0 16 16" {...line} className="size-3.5">
+            <path d="M8 4.879v1.788" />
+            <path d="M3.333 6.667V10a4.667 4.667 0 0 0 9.334 0V6c0-2.351-1.739-4.343-4-4.667" />
+            <path d="M6 2.667a1.333 1.333 0 1 1-2.667 0 1.333 1.333 0 0 1 2.667 0Z" fill="currentColor" />
+          </svg>
+        </Key>
+        <span className={word}>shoot</span>
+      </li>
+      <li className="flex items-center gap-2.5" aria-label="Esc to exit">
+        <Key>esc</Key>
+        <svg viewBox="0 0 16 16" {...line} className={icon}>
+          <rect x="3" y="3" width="10" height="10" rx="1.5" />
         </svg>
-        <span className="absolute inset-0 grid place-items-center font-display text-[22px] leading-none text-fg tabular-nums">{lives}</span>
-      </div>
-      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-subtle">Lives</span>
-    </div>
+      </li>
+      <li className="flex items-center gap-2.5" aria-label={paused ? 'P to resume' : 'P to pause'}>
+        <Key>P</Key>
+        <svg viewBox="0 0 16 16" {...line} className={icon}>
+          {paused ? <path d="M4.5 3.2v9.6a.5.5 0 0 0 .76.43l7.7-4.8a.5.5 0 0 0 0-.86l-7.7-4.8a.5.5 0 0 0-.76.43Z" /> : <path d="M5.5 3v10M10.5 3v10" />}
+        </svg>
+      </li>
+    </ul>
   )
 }
 
@@ -54,6 +98,10 @@ export function HeroGame({ go }: { go: boolean }) {
   const game = useRef<Game | null>(null)
   const [ready, setReady] = useState(false)
   const [touch, setTouch] = useState(false)
+  const [held, setPaused] = useState(false)
+  const paused = held && mode === 'play'
+  const pausedRef = useRef(false)
+  const inViewRef = useRef(true)
 
   useEffect(() => {
     const mq = window.matchMedia('(hover: none), (pointer: coarse)')
@@ -78,10 +126,9 @@ export function HeroGame({ go }: { go: boolean }) {
           return // no WebGL: the hero is just the text
         }
         game.current = g
-        let inView = true
-        const sync = () => (inView && !document.hidden ? g.start() : g.stop())
+        const sync = () => (inViewRef.current && !document.hidden && !pausedRef.current ? g.start() : g.stop())
         const io = new IntersectionObserver(([e]) => {
-          inView = e.isIntersecting
+          inViewRef.current = e.isIntersecting
           sync()
         })
         io.observe(layer.current)
@@ -107,6 +154,23 @@ export function HeroGame({ go }: { go: boolean }) {
     game.current?.setMode(mode)
   }, [mode, ready])
 
+  // P holds the game still while playing; leaving the game lets it run again.
+  useEffect(() => {
+    pausedRef.current = paused
+    const g = game.current
+    if (!g) return
+    if (paused) {
+      g.setFiring(false)
+      g.stop()
+    } else if (inViewRef.current && !document.hidden) g.start()
+  }, [paused])
+
+  // The music is calm on the page and picks up while someone is flying (not while paused).
+  useEffect(() => {
+    setMusicMood(mode === 'play' && !paused ? 'drive' : 'calm')
+    return () => setMusicMood('calm')
+  }, [mode, paused])
+
   // While playing: the pointer steers, the left button shoots, right click or Esc leaves.
   useEffect(() => {
     if (mode === 'auto') return
@@ -117,6 +181,7 @@ export function HeroGame({ go }: { go: boolean }) {
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') exit()
+      else if (mode === 'play' && !e.repeat && e.key.toLowerCase() === 'p') setPaused((v) => !v)
     }
     window.addEventListener('contextmenu', onMenu)
     window.addEventListener('keydown', onKey)
@@ -166,6 +231,7 @@ export function HeroGame({ go }: { go: boolean }) {
   const takeOver = (e: React.MouseEvent) => {
     if (!ready || mode !== 'auto') return
     game.current?.pointTo(e.clientX, e.clientY)
+    setPaused(false)
     setGameMode('play')
   }
 
@@ -215,16 +281,31 @@ export function HeroGame({ go }: { go: boolean }) {
                   {note.text}
                 </p>
               )}
-              {touch && (
+              {touch ? (
                 <Button variant="outline" size="sm" className="pointer-events-auto" onClick={() => setGameMode('auto')}>
                   Exit
                 </Button>
+              ) : (
+                <Controls paused={paused} />
               )}
             </div>
-            <div className="flex items-end justify-between">
-              <span className="w-16" />
-              {!touch && <p className="text-center font-mono text-[12px] uppercase tracking-[0.16em] text-subtle">Click to shoot · Right click or Esc to exit</p>}
-              <LivesGauge lives={lives} />
+            {paused && (
+              <p className="absolute inset-0 grid place-items-center font-display text-[40px] tracking-[-0.03em] text-fg md:text-[56px]">Paused</p>
+            )}
+            <div className="flex w-fit flex-col items-center gap-4 self-end">
+              {/* Ship parts to collect and fit: not built yet. */}
+              <button
+                type="button"
+                aria-disabled
+                className="group pointer-events-auto grid cursor-none place-items-center rounded-full border border-line bg-bg/40 px-4 py-2 font-sans text-[13px] leading-none text-muted backdrop-blur-md"
+              >
+                {/* On hover the label gives way to "Coming soon". */}
+                <span className="col-start-1 row-start-1 transition-[opacity,translate] duration-300 group-hover:-translate-y-1 group-hover:opacity-0">Customize</span>
+                <span aria-hidden className="col-start-1 row-start-1 translate-y-1 whitespace-nowrap text-fg opacity-0 transition-[opacity,translate] duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                  Soon
+                </span>
+              </button>
+              <Lives lives={lives} />
             </div>
           </motion.div>
         )}

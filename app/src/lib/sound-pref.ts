@@ -34,7 +34,7 @@ export function onSoundChange(fn: (on: boolean) => void) {
   }
 }
 
-const DEFAULT_VOLUME = 0.6
+const DEFAULT_VOLUME = 0.15
 let volume = readVolume()
 const volumeListeners = new Set<(v: number) => void>()
 

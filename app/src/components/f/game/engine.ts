@@ -280,11 +280,15 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
   // big that only part of it is in view, then grows and slides out through that corner as we
   // pass it; the next comes on the other side. Scenery only: dim, far behind everything.
   const planetGeo = new THREE.IcosahedronGeometry(1, 3)
+  // They are so far away that the camera's own moves (its lean after the ship, its roll, the shake,
+  // the lens widening) must not move them: `sky` follows the camera and undoes each of those.
+  const sky = new THREE.Group()
+  scene.add(sky)
   const planets: Planet[] = Array.from({ length: 2 }, () => {
     const mat = new THREE.MeshStandardMaterial({ color: 0x505052, flatShading: true, roughness: 1, metalness: 0, transparent: true, opacity: 0, fog: false })
     const mesh = new THREE.Mesh(planetGeo, mat)
     mesh.visible = false
-    scene.add(mesh)
+    sky.add(mesh)
     return { mesh, mat, r: 1, alive: false, age: 0 }
   })
   let nextPlanet = 0
@@ -372,7 +376,7 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
     return rock
   }
   const spawnRock = () => {
-    const zone = ZONES[zoneAt]
+    const zone = mode === 'auto' ? 'field' : ZONES[zoneAt]
     // While playing, some are sent straight at the ship so staying still is never safe.
     if (mode === 'play' && Math.random() < 0.07) {
       placeRock(ship.position.x + (Math.random() - 0.5) * 1.5, ship.position.y + (Math.random() - 0.5) * 1.5, FAR, 0.55 + Math.random() * 0.6)
@@ -585,9 +589,14 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
       kick = 1
       sound('step')
     }
-    zoneLeft -= dt
-    if (zoneLeft <= 0) nextZone()
-    const zone = ZONES[zoneAt]
+    // Behind the hero text the sky stays calm: open space only, a few rocks, a ring now and then.
+    // Zones, formations and the thick of it are for whoever takes the wheel.
+    const calm = mode === 'auto'
+    if (!calm) {
+      zoneLeft -= dt
+      if (zoneLeft <= 0) nextZone()
+    }
+    const zone: Zone = calm ? 'field' : ZONES[zoneAt]
 
     // Ship: ease toward where it should be, and bank into the turn.
     if (mode === 'auto') steer()
@@ -640,9 +649,9 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
     nextRock -= dt
     if (nextRock <= 0) {
       spawnRock()
-      nextRock = (mode === 'play' ? (0.24 + Math.random() * 0.2) / Math.pow(boost, 0.9) : 0.22 + Math.random() * 0.25) * ZONE_ROCKS[zone]
+      nextRock = (mode === 'play' ? (0.24 + Math.random() * 0.2) / Math.pow(boost, 0.9) : 0.75 + Math.random() * 0.7) * ZONE_ROCKS[zone]
     }
-    if (zone === 'field') {
+    if (zone === 'field' && !calm) {
       nextFormation -= dt
       if (nextFormation <= 0) {
         spawnFormation()
@@ -663,7 +672,7 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
     }
 
     // Pillars (the canyon).
-    if (zone === 'canyon') {
+    if (zone === 'canyon' && mode !== 'auto') {
       nextPillar -= dt
       if (nextPillar <= 0) {
         spawnPillar()
@@ -672,6 +681,12 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
     }
     for (const pillar of pillars) {
       if (!pillar.alive) continue
+      // Behind the hero text they are too much: only while someone is flying.
+      if (mode === 'auto') {
+        pillar.alive = false
+        pillar.mesh.visible = false
+        continue
+      }
       const p = pillar.mesh.position
       p.z += speed * dt
       if (p.z > BEHIND) {
@@ -749,7 +764,7 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
         nextRing = 62 / speed
       } else {
         spawnRing()
-        nextRing = ((mode === 'play' ? 4.5 + Math.random() * 3 : 6 + Math.random() * 4) / Math.sqrt(boost)) * (zone === 'belt' ? 1.6 : 1)
+        nextRing = ((mode === 'play' ? 4.5 + Math.random() * 3 : 14 + Math.random() * 8) / Math.sqrt(boost)) * (zone === 'belt' ? 1.6 : 1)
       }
     }
     for (const ring of rings) {
@@ -848,6 +863,10 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
       bounds.h / Math.tan(THREE.MathUtils.degToRad(fov / 2)),
     )
     camera.rotation.z = THREE.MathUtils.clamp(-vel.x * 0.0012, -0.03, 0.03)
+    const widen = Math.tan(THREE.MathUtils.degToRad(fov / 2)) / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+    sky.position.set(camera.position.x, camera.position.y, camera.position.z - CAM_Z)
+    sky.rotation.z = camera.rotation.z
+    sky.scale.set(widen, widen, 1)
   }
 
   // ---- Size -------------------------------------------------------------------------------

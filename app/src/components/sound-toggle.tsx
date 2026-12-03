@@ -33,7 +33,7 @@ export function SoundToggle({ inline = false }: { inline?: boolean }) {
   const Icon = !audible ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   const toggle = () => {
     // Turning it on at zero volume would stay silent, so bring the level back up too.
-    if (!audible && volume === 0) setSoundVolume(0.6)
+    if (!audible && volume === 0) setSoundVolume(0.15)
     setSoundEnabled(!audible)
   }
   const icon = (
