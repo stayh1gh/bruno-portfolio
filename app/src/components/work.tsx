@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, useInView, useReducedMotion } from 'motion/react'
 import { FEATURED, type Media, type Project } from '@/data'
 import { cn } from '@/lib/utils'
@@ -311,6 +311,9 @@ function LoopVideo({ media, label, active, hovered }: { media: Extract<Media, { 
   const ref = useRef<HTMLVideoElement>(null)
   const inView = useInView(ref, { margin: '-10%' })
   const onHover = hovered !== undefined && window.matchMedia('(hover: hover)').matches
+  // Rewinding to frame 0 hides the browser's poster (and Chomp's first frame is black), so the
+  // poster sits on top as an image until the video is actually playing.
+  const [playing, setPlaying] = useState(false)
   useEffect(() => {
     const v = ref.current
     if (!v) return
@@ -318,22 +321,35 @@ function LoopVideo({ media, label, active, hovered }: { media: Extract<Media, { 
     if (play) v.play().catch(() => {})
     else {
       v.pause()
-      if (onHover && !hovered) v.currentTime = 0
+      if (onHover && !hovered) {
+        v.currentTime = 0
+        setPlaying(false)
+      }
     }
   }, [inView, active, hovered, onHover])
+  const zoom = 'transition-transform duration-[1.4s] ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:scale-[1.03]'
   return (
-    <video
-      ref={ref}
-      muted
-      loop
-      playsInline
-      preload="metadata"
-      poster={media.poster}
-      aria-label={`${label} walkthrough`}
-      className="size-full object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:scale-[1.03]"
-    >
-      <source src={media.webm} type="video/webm" />
-      <source src={media.mp4} type="video/mp4" />
-    </video>
+    <div className="relative size-full">
+      <video
+        ref={ref}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        poster={media.poster}
+        onPlaying={() => setPlaying(true)}
+        aria-label={`${label} walkthrough`}
+        className={cn('size-full object-cover', zoom)}
+      >
+        <source src={media.webm} type="video/webm" />
+        <source src={media.mp4} type="video/mp4" />
+      </video>
+      <img
+        src={media.poster}
+        alt=""
+        aria-hidden
+        className={cn('pointer-events-none absolute inset-0 size-full object-cover transition-[opacity,transform] duration-300 group-hover/card:scale-[1.03]', playing && 'opacity-0')}
+      />
+    </div>
   )
 }
