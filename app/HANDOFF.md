@@ -1,4 +1,4 @@
-# Handoff — portfolio motion redesign (updated 2026-12-01)
+# Handoff — portfolio motion redesign (updated 2026-12-03: see "hero game, LIVE" below)
 
 Current state: **Option F** (F2 Type, reworked on 2026-12-01) on `claude/motion-redesign` (draft PR
 stayh1gh/bruno-portfolio#1), also saved as the snapshot branch `claude/portfolio-option-f3`.
@@ -29,7 +29,50 @@ npm install
 npm run dev -- --port 4185
 ```
 
-## Where we stopped (2026-12-01, night)
+## Where we stopped (2026-12-03): hero game, LIVE
+
+**brunoparadas.com now serves branch `claude/hero-game`** (built from this commit's parent, `38fbf88`).
+The branch is **committed but not pushed**: push it from the other account with
+
+```bash
+cd "/Volumes/External Drive/personal/portfolio-worktrees/hero-game"
+git push -u origin claude/hero-game
+```
+
+It was cut from `claude/motion-redesign` at `3a0610f` and contains all of it, so it can be merged back
+with a fast-forward. **Do that before the next deploy from `motion-redesign`**, or the game disappears
+from the live site. Bruno has uncommitted project-video work in the `motion-redesign` worktree
+(case studies, cards, Reflections videos); it is not in this branch or on the live site.
+
+- Worktree: `personal/portfolio-worktrees/hero-game`. Dev server: launch config `portfolio-hero-game`,
+  **port 4191**.
+- **The game** (`src/components/f/game/engine.ts` three.js, `hero-game.tsx` React + HUD,
+  `src/lib/game.ts` store, `src/lib/game-sound.ts` Web Audio SFX): behind the hero text a white,
+  faceted ship (Kenney Space Kit "speeder C", CC0, `public/models/ship.glb`) flies itself. Clicking the
+  background ("Take the wheel" pill cursor) hands it over; hero text and nav fade out. Mouse steers,
+  left click shoots, P pauses, Esc or right click exits; losing returns to the page by itself. Touch:
+  "Tap to take over" hint, ship follows the finger and fires by itself, Exit button.
+- Autopilot is calm (few rocks, a ring now and then). Playing cycles four zones (open space, asteroid
+  belt, canyon of pillars, gate run), formations, splitting asteroids, pickups (shard / rapid fire /
+  shield) and a gate multiplier up to ×5. Each of a gate's three rings scores 50 with its own rising
+  note; the multiplier rises when all three are flown.
+- HUD: score + multiplier top left; controls row top right (mouse "move", click "shoot", esc, P);
+  three pixel hearts bottom right with a disabled "Customize" button above (label turns to "Soon" on
+  hover). Saved idea: collectable ship parts for that Customize screen.
+- **Music** (`src/lib/game-music.ts`): two CC0 tracks from opengameart.org that crossfade, committed in
+  `public/audio/`: `page.mp3` "I Want to Go Home" (Eldritch Grim) on the page, `game.mp3` "Space
+  Battle" (MintoDog), quieter, while flying. `lib/music.ts` (the old `background.mp3`, copyrighted)
+  is no longer used. Sound slider now defaults to 15%.
+- Loader: "bruno." wordmark with a progress bar, ~3.2s first visit.
+- Figma: page "Hero game · HUD" (node 212:9) in the portfolio file holds Bruno's "How to play" card.
+
+**Deploying changed:** `public/audio/page.mp3` and `game.mp3` must ship now. Copy `dist`, drop only
+`audio/background.mp3` (and `refs-board.html` if present), add `.vercel/project.json` from the root
+checkout, `npx vercel@55 deploy`, then `vercel promote <url>` (Bruno runs the promote himself).
+
+Not verified: per-ring scoring/sound seen in play, music levels by ear, touch play on a real phone.
+
+## Earlier stop (2026-12-01, night)
 
 Everything is committed and pushed on `claude/motion-redesign` (also snapshot branch
 `claude/portfolio-option-f4`). Dev server: launch config `portfolio-motion-redesign-4190`, **port 4190**
