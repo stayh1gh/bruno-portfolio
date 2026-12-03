@@ -8,10 +8,11 @@ import { AnimatePresence, motion, useMotionValue } from 'motion/react'
  * normal speeds), which read as lag. Only its size and colour are eased.
  * - Over links and buttons the ring grows and fills softly.
  * - Over a project card (`data-cursor="view"`) it becomes a filled disc that says "View".
+ * - Over something that draws its own pointer (`data-cursor="hide"`) it fades away.
  * - It shrinks a little while pressed and hides when the pointer leaves the window.
  * Only for mouse / trackpad: touch screens keep the normal behaviour.
  */
-type Mode = 'default' | 'link' | 'view'
+type Mode = 'default' | 'link' | 'view' | 'hide'
 
 const INTERACTIVE = 'a, button, [role="tab"], [role="button"], label, summary, [data-cursor="link"]'
 
@@ -50,7 +51,7 @@ export function Cursor() {
       }
       const t = e.target instanceof Element ? e.target : null
       const view = t?.closest<HTMLElement>('[data-cursor="view"]')
-      const next: Mode = view ? 'view' : t?.closest(INTERACTIVE) ? 'link' : 'default'
+      const next: Mode = t?.closest('[data-cursor="hide"]') ? 'hide' : view ? 'view' : t?.closest(INTERACTIVE) ? 'link' : 'default'
       if (next !== o.mode) {
         o.mode = next
         setMode(next)
@@ -90,6 +91,7 @@ export function Cursor() {
     default: { size: 24, fill: 'rgb(232 238 248 / 0.08)', border: 'rgb(232 238 248 / 0.4)' },
     link: { size: 40, fill: 'rgb(232 238 248 / 0.14)', border: 'rgb(232 238 248 / 0.55)' },
     view: { size: 76, fill: 'rgb(91 134 255 / 0.55)', border: 'rgb(185 213 255 / 0.6)' },
+    hide: { size: 12, fill: 'rgb(232 238 248 / 0)', border: 'rgb(232 238 248 / 0)' },
   }[mode]
 
   return (
@@ -103,7 +105,7 @@ export function Cursor() {
             height: ring.size,
             backgroundColor: ring.fill,
             borderColor: ring.border,
-            opacity: visible ? 1 : 0,
+            opacity: visible && mode !== 'hide' ? 1 : 0,
             scale: down ? 0.82 : 1,
             // Blur what's under the ring, except over links so their text stays readable.
             backdropFilter: mode === 'link' ? 'blur(0px)' : 'blur(6px)',

@@ -85,23 +85,25 @@ function Panel({ open, project }: { open: NonNullable<OpenState>; project: Proje
   const { phase, rect } = open
   const settled = phase === 'open'
   const study = CASE_STUDIES[project.slug]
+  // The cover as it sits in the card: the panel's whole box while the panel is the card's size.
+  const card = { top: 0, left: 0, width: rect.width, height: rect.height, borderRadius: 0 }
 
   // The cover sits above the scrolling page (so it can travel freely) and follows its scroll. On
   // close it slides back into view as it spreads over the panel again.
   const scroller = useRef<HTMLDivElement>(null)
   const coverY = useMotionValue(0)
   useEffect(() => {
-    if (phase === 'closing') animate(coverY, 0, reduce ? { duration: 0 } : { duration: 0.55, ease: EXPO })
+    if (phase === 'closing') animate(coverY, 0, reduce ? { duration: 0 } : { duration: 0.4, ease: EXPO })
   }, [phase, coverY, reduce])
 
   // Opening: lift, tilt a touch and grow (ease in-out, so it leaves its slot softly and lands softly).
-  // Closing: the cover first spreads back over the panel, then the panel shrinks into the slot.
+  // Closing: the page fades, then the panel shrinks into the slot as the cover glides back into it.
   const grow = reduce
     ? { duration: 0.01 }
     : { duration: 1.15, ease: [0.76, 0, 0.24, 1] as const, rotate: { duration: 1.15, times: [0, 0.45, 1], ease: 'easeInOut' as const } }
   const shrink = reduce
     ? { duration: 0.01 }
-    : { duration: 0.95, delay: 0.5, ease: [0.76, 0, 0.24, 1] as const, rotate: { duration: 0.95, delay: 0.5, times: [0, 0.5, 1], ease: 'easeInOut' as const } }
+    : { duration: 0.95, delay: 0.2, ease: [0.76, 0, 0.24, 1] as const, rotate: { duration: 0.95, delay: 0.2, times: [0, 0.5, 1], ease: 'easeInOut' as const } }
 
   return (
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={project.client}>
@@ -174,12 +176,13 @@ function Panel({ open, project }: { open: NonNullable<OpenState>; project: Proje
           )}
         </AnimatePresence>
 
-        {/* The cover: fills the card while it travels, then settles beside the text. */}
+        {/* The cover travels straight from its slot in the card to its place beside the text, in step
+            with the panel growing around it (it never fills the whole panel, so it doesn't zoom). */}
         <motion.div style={{ y: coverY }} className="pointer-events-none absolute inset-0">
           <motion.div
-            initial={false}
-            animate={settled ? { ...cover, borderRadius: 14 } : { top: 0, left: 0, width: '100%', height: '100%', borderRadius: 0 }}
-            transition={reduce ? { duration: 0.01 } : { duration: settled ? 1 : 0.55, ease: EXPO }}
+            initial={card}
+            animate={phase === 'closing' ? card : { ...cover, borderRadius: 14 }}
+            transition={phase === 'closing' ? shrink : grow}
             className="absolute overflow-hidden bg-card"
           >
             <CardMedia media={project.media} label={project.client} active />

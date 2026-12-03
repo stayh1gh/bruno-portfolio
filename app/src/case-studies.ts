@@ -46,13 +46,15 @@ export const CASE_STUDIES: Record<string, CaseStudy> = {
       'I was the only designer on a team of two founders and two engineers. We shipped every day, with AI agents writing most of the code. My job became designing and building at that speed.',
     ],
     hero: {
+      // The real app, recorded locally (portfolio-videos, composition "Reflections"). The homepage
+      // scroll is the project's cover (data.ts), so it isn't repeated here.
       video: {
-        mp4: '/images/reflections/walkthrough.mp4',
-        webm: '/images/reflections/walkthrough.webm',
-        poster: '/images/reflections/walkthrough-poster.jpg',
+        mp4: '/images/reflections/studio.mp4',
+        webm: '/images/reflections/studio.webm',
+        poster: '/images/reflections/studio-poster.jpg',
       },
-      alt: 'A scroll through the Reflections homepage',
-      caption: 'The homepage I designed and built',
+      alt: 'Creating with Studio: picking two photos, asking for three versions, and the drafts it makes',
+      caption: 'Creating with Studio: pick the photos, say what to change, get drafts',
     },
     sections: [
       {
@@ -367,36 +369,6 @@ export const CASE_STUDIES: Record<string, CaseStudy> = {
       {
         src: '/images/frete/screens.png',
         natural: true,
-      },
-    ],
-  },
-  gameplaywiz: {
-    title: 'GameplayWiz',
-    year: '2026',
-    disciplines: ['Product Design', 'Interaction Design'],
-    intro: [
-      'GameplayWiz helps new players connect with more experienced players to get their gameplays reviewed and improve.',
-      'I was approached by Felipe, whom I had worked with years before at Jusbrasil, to define the visual identity and create the flows for his new project: GameplayWiz. Except for the logo, every other aspect was designed by me — the project took about a month and it’s just live.',
-    ],
-    images: [
-      {
-        src: '/images/gameplaywiz/review-player.png',
-        natural: true,
-      },
-      {
-        src: '/images/gameplaywiz/profile.png',
-      },
-      {
-        src: '/images/gameplaywiz/match-list.png',
-      },
-      {
-        src: '/images/gameplaywiz/empty-state.png',
-      },
-      {
-        src: '/images/gameplaywiz/gameplay-sent.png',
-      },
-      {
-        src: '/images/gameplaywiz/review-annotation.png',
       },
     ],
   },

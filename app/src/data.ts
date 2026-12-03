@@ -137,9 +137,11 @@ export const PROJECTS: Project[] = [
     tags: ['Design systems', 'AI', 'Front-end'],
     media: {
       kind: 'video',
-      mp4: '/images/cards/walkthrough.mp4',
-      webm: '/images/cards/walkthrough.webm',
-      poster: '/images/cards/walkthrough-poster.jpg',
+      // A slow scroll down the real homepage, pausing at each section; plays on hover. Made in
+      // portfolio-videos (Remotion), composition "ReflectionsHome". The Studio video is in the case study.
+      mp4: '/images/cards/reflections-home.mp4',
+      webm: '/images/cards/reflections-home.webm',
+      poster: '/images/cards/reflections-home-poster.jpg',
     },
     href: '?project=reflections',
   },
@@ -150,7 +152,14 @@ export const PROJECTS: Project[] = [
     client: 'Chomp',
     mark: 'CH',
     tags: ['AI', 'Tools', 'Design'],
-    media: { kind: 'chomp' },
+    media: {
+      kind: 'video',
+      // The logo, then the real board: a task is created, the agent asks two questions, and its
+      // designs land in Figma. Plays on hover. Made in portfolio-videos (Remotion), composition "Chomp".
+      mp4: '/images/cards/chomp.mp4',
+      webm: '/images/cards/chomp.webm',
+      poster: '/images/cards/chomp-poster.jpg',
+    },
   },
   {
     slug: 'gameplaywiz',
@@ -160,7 +169,6 @@ export const PROJECTS: Project[] = [
     mark: 'GW',
     tags: ['UX/UI', 'Product'],
     media: { kind: 'image', src: '/images/cards/gameplaywiz.webp' },
-    href: '?project=gameplaywiz',
   },
   // The next three have written case studies on the live site (js/data.js at the repo root).
   // Headlines here are Claude's wording from that copy: Bruno to review.
@@ -221,10 +229,12 @@ export const PROJECTS: Project[] = [
 ]
 
 /**
- * What the Featured Work section lists: the projects that have a written case study, plus Chomp.
+ * What the Featured Work section lists: the projects that have a written case study, plus the ones
+ * marked "Coming soon" (no case study yet).
  * The rest stay in `PROJECTS` and can come back here once their case studies are written.
  */
-export const FEATURED = PROJECTS.filter((p) => p.href || p.slug === 'chomp')
+const SOON = ['chomp', 'gameplaywiz']
+export const FEATURED = PROJECTS.filter((p) => p.href || SOON.includes(p.slug))
 
 /** Work that doesn't get a card: shown in the "Other work" overlay. */
 export const OTHER_WORK = [

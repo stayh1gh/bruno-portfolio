@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, useInView, useReducedMotion } from 'motion/react'
 import { FEATURED, type Media, type Project } from '@/data'
 import { cn } from '@/lib/utils'
@@ -6,15 +6,18 @@ import { ChompVisual } from './chomp-visual'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** How fast the row drifts, in card widths per second (so it feels the same on any screen). */
-const SPEED = 0.022
+/**
+ * How fast the row drifts, in card widths per second (so it feels the same on any screen).
+ * Drift is off for now (Bruno, 3 Dec 2026): the row stays still and moves only when dragged.
+ * Set it back to 0.022 to bring the drift back.
+ */
+const SPEED = 0
 const CARD = 'aspect-[16/10] w-[84vw] max-w-[34rem] sm:w-[62vw] sm:max-w-none lg:w-[48vw] lg:max-w-[62rem]'
 const GAP = 36
 
 /**
- * Featured work as a simple carousel: one row of project images, edge to edge, drifting slowly
- * to the left without stopping. Images only for now (Bruno is designing the card). Each image
- * also bobs gently, as if weightless.
+ * Featured work as a simple carousel: one row of project images, edge to edge and aligned, drifting
+ * slowly to the left without stopping. Images only for now (Bruno is designing the card).
  *
  * There is one copy of each project: a card that has left on the left is moved to the end of the
  * row while it is out of sight, so the row never runs out and nothing repeats on screen.
@@ -48,9 +51,9 @@ export function Work() {
       >
         {reduce ? (
           <ul className="flex gap-9 overflow-x-auto px-5 py-8 md:px-8">
-            {FEATURED.map((p, i) => (
+            {FEATURED.map((p) => (
               <li key={p.slug} className={cn(CARD, 'shrink-0')}>
-                <ProjectImage project={p} index={i} float={false} />
+                <ProjectImage project={p} />
               </li>
             ))}
           </ul>
@@ -67,7 +70,7 @@ export function Drift({
   cardClass = CARD,
   gap = GAP,
   inset = GAP,
-  render = (p, i) => <ProjectImage project={p} index={i} float />,
+  render = (p) => <ProjectImage project={p} />,
   active = true,
 }: {
   /** Size classes for each card. */
@@ -259,15 +262,10 @@ export function Drift({
 }
 
 /** One project: just its image, linking to the case study, with "View project" on hover. */
-function ProjectImage({ project, index, float }: { project: Project; index: number; float: boolean }) {
+function ProjectImage({ project }: { project: Project }) {
   const Wrapper = project.href ? 'a' : 'div'
   return (
-    <motion.div
-      className="size-full"
-      // Weightless: a slow rise and fall with a slight tilt, each project on its own rhythm.
-      animate={float ? { y: [0, -12, 0], rotate: [0, index % 2 ? -0.8 : 0.8, 0] } : undefined}
-      transition={{ duration: 6.5 + (index % 3) * 1.1, repeat: Infinity, ease: 'easeInOut', delay: -index * 1.7 }}
-    >
+    <div className="size-full">
       <Wrapper
         {...(project.href ? { href: project.href } : {})}
         aria-label={`${project.client}: ${project.line}`}
@@ -286,13 +284,14 @@ function ProjectImage({ project, index, float }: { project: Project; index: numb
           </span>
         </span>
       </Wrapper>
-    </motion.div>
+    </div>
   )
 }
 
-export function CardMedia({ media, label, active }: { media: Media; label: string; active: boolean }) {
+/** A project's cover. A video plays while `active` and on screen; pass `hovered` to play it only on hover instead (on touch screens, which have no hover, it plays on screen). */
+export function CardMedia({ media, label, active, hovered }: { media: Media; label: string; active: boolean; hovered?: boolean }) {
   if (media.kind === 'chomp') return <ChompVisual />
-  if (media.kind === 'video') return <LoopVideo media={media} label={label} active={active} />
+  if (media.kind === 'video') return <LoopVideo media={media} label={label} active={active} hovered={hovered} />
   return (
     <img
       src={media.src}
@@ -303,29 +302,54 @@ export function CardMedia({ media, label, active }: { media: Media; label: strin
   )
 }
 
-/** Plays while it is the project in front and on screen; otherwise paused. */
-function LoopVideo({ media, label, active }: { media: Extract<Media, { kind: 'video' }>; label: string; active: boolean }) {
+/**
+ * Plays while it is the project in front and on screen; otherwise paused. With `hovered` given, it
+ * waits on its first frame until the pointer is over the card, plays from the start, and goes back
+ * to the first frame when the pointer leaves.
+ */
+function LoopVideo({ media, label, active, hovered }: { media: Extract<Media, { kind: 'video' }>; label: string; active: boolean; hovered?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
   const inView = useInView(ref, { margin: '-10%' })
+  const onHover = hovered !== undefined && window.matchMedia('(hover: hover)').matches
+  // Rewinding to frame 0 hides the browser's poster (and Chomp's first frame is black), so the
+  // poster sits on top as an image until the video is actually playing.
+  const [playing, setPlaying] = useState(false)
   useEffect(() => {
     const v = ref.current
     if (!v) return
-    if (active && inView && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) v.play().catch(() => {})
-    else v.pause()
-  }, [inView, active])
+    const play = active && inView && (!onHover || hovered) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (play) v.play().catch(() => {})
+    else {
+      v.pause()
+      if (onHover && !hovered) {
+        v.currentTime = 0
+        setPlaying(false)
+      }
+    }
+  }, [inView, active, hovered, onHover])
+  const zoom = 'transition-transform duration-[1.4s] ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:scale-[1.03]'
   return (
-    <video
-      ref={ref}
-      muted
-      loop
-      playsInline
-      preload="metadata"
-      poster={media.poster}
-      aria-label={`${label} walkthrough`}
-      className="size-full object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:scale-[1.03]"
-    >
-      <source src={media.webm} type="video/webm" />
-      <source src={media.mp4} type="video/mp4" />
-    </video>
+    <div className="relative size-full">
+      <video
+        ref={ref}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        poster={media.poster}
+        onPlaying={() => setPlaying(true)}
+        aria-label={`${label} walkthrough`}
+        className={cn('size-full object-cover', zoom)}
+      >
+        <source src={media.webm} type="video/webm" />
+        <source src={media.mp4} type="video/mp4" />
+      </video>
+      <img
+        src={media.poster}
+        alt=""
+        aria-hidden
+        className={cn('pointer-events-none absolute inset-0 size-full object-cover transition-[opacity,transform] duration-300 group-hover/card:scale-[1.03]', playing && 'opacity-0')}
+      />
+    </div>
   )
 }

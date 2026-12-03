@@ -60,7 +60,7 @@ export function Projects() {
                     : { duration: 1, ease: [0.6, 0, 0.4, 1], opacity: { duration: 0.6, delay: 0.35 } }
               }
             >
-              <ProjectCardF project={p} index={i} />
+              <ProjectCardF project={p} />
             </motion.div>
           )}
         />
