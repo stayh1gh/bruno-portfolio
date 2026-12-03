@@ -291,6 +291,12 @@ function ProjectImage({ project }: { project: Project }) {
 /** A project's cover. A video plays while `active` and on screen; pass `hovered` to play it only on hover instead (on touch screens, which have no hover, it plays on screen). */
 export function CardMedia({ media, label, active, hovered }: { media: Media; label: string; active: boolean; hovered?: boolean }) {
   if (media.kind === 'chomp') return <ChompVisual />
+  if (media.kind === 'soon')
+    return (
+      <div className="grid size-full place-items-center bg-card">
+        <span className="font-display text-[clamp(1.25rem,2.2vw,2rem)] tracking-[-0.02em] text-muted">Coming soon</span>
+      </div>
+    )
   if (media.kind === 'video') return <LoopVideo media={media} label={label} active={active} hovered={hovered} />
   return (
     <img

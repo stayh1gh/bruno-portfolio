@@ -113,6 +113,8 @@ export type Media =
   | { kind: 'video'; mp4: string; webm: string; poster: string }
   | { kind: 'image'; src: string; position?: string; bg?: string; fit?: 'contain' }
   | { kind: 'chomp' }
+  /** No cover yet: a plain panel that says "Coming soon". */
+  | { kind: 'soon' }
 
 export type Project = {
   slug: string
@@ -168,7 +170,7 @@ export const PROJECTS: Project[] = [
     client: 'GameplayWiz',
     mark: 'GW',
     tags: ['UX/UI', 'Product'],
-    media: { kind: 'image', src: '/images/cards/gameplaywiz.webp' },
+    media: { kind: 'soon' },
   },
   // The next three have written case studies on the live site (js/data.js at the repo root).
   // Headlines here are Claude's wording from that copy: Bruno to review.
@@ -179,8 +181,7 @@ export const PROJECTS: Project[] = [
     client: 'Smartify',
     mark: 'SM',
     tags: ['UX/UI', 'Mobile'],
-    media: { kind: 'image', src: '/images/cards/smartify.webp', position: 'center top', bg: '#f4d06b' },
-    href: '?project=smartify',
+    media: { kind: 'soon' },
   },
   {
     slug: 'frete-com',
@@ -233,7 +234,7 @@ export const PROJECTS: Project[] = [
  * marked "Coming soon" (no case study yet).
  * The rest stay in `PROJECTS` and can come back here once their case studies are written.
  */
-const SOON = ['chomp', 'gameplaywiz']
+const SOON = ['chomp', 'gameplaywiz', 'smartify']
 export const FEATURED = PROJECTS.filter((p) => p.href || SOON.includes(p.slug))
 
 /** Work that doesn't get a card: shown in the "Other work" overlay. */
