@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
+import { useRef, useState } from 'react'
+import { motion, useMotionValue, useSpring } from 'motion/react'
 import type { Project } from '@/data'
 import { openProject, useOpenProject } from '@/lib/project-open'
 import { cn } from '@/lib/utils'
@@ -8,14 +8,14 @@ import { CardMedia } from '../work'
 /**
  * A featured project in the carousel (Bruno's Figma, node 153:1994): a thin-bordered card with
  * rounded corners, the cover inside it, and a caption row under it with the project's line and
- * year. It floats gently. Hovering shows a "View project" pill that follows the pointer over the cover
+ * year. A video cover plays only while the card is hovered. Hovering shows a "View project" pill that follows the pointer over the cover
  * (it stands in for the cursor there); the carousel dims the other cards (index.css, .drift-row).
  * Clicking opens the project in place (project-view.tsx).
  */
 export const CARD_F = 'w-[84vw] max-w-[26rem] sm:w-[62vw] sm:max-w-none lg:w-[57vw] lg:max-w-[64rem]'
 
-export function ProjectCardF({ project, index }: { project: Project; index: number }) {
-  const reduce = useReducedMotion()
+export function ProjectCardF({ project }: { project: Project }) {
+  const [hovered, setHovered] = useState(false)
   const Wrapper = project.href ? 'a' : 'div'
   // While this project is open, the card's cover is the floating panel: the cover here is hidden
   // (swapped instantly, so there is never two), and its frame and caption fade out.
@@ -45,10 +45,7 @@ export function ProjectCardF({ project, index }: { project: Project; index: numb
     }
   }
   return (
-    <motion.div
-      animate={reduce ? undefined : { y: [0, -10, 0], rotate: [0, index % 2 ? -0.5 : 0.5, 0] }}
-      transition={{ duration: 6.5 + (index % 3) * 1.1, repeat: Infinity, ease: 'easeInOut', delay: -index * 1.7 }}
-    >
+    <div>
       <Wrapper
         {...(project.href
           ? {
@@ -62,7 +59,13 @@ export function ProjectCardF({ project, index }: { project: Project; index: numb
             }
           : {})}
         aria-label={`${project.client}: ${project.line}`}
-        onFocus={centre}
+        onFocus={() => {
+          centre()
+          setHovered(true)
+        }}
+        onBlur={() => setHovered(false)}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
         data-cursor="link"
         className={cn(
           'group/card block rounded-xl border border-line bg-card/60 p-3 outline-none transition-[color,border-color,background-color,opacity] duration-500 hover:border-fg/20 focus-visible:ring-2 focus-visible:ring-accent-2/60 md:p-4',
@@ -77,7 +80,7 @@ export function ProjectCardF({ project, index }: { project: Project; index: numb
           onPointerMove={(e) => e.pointerType === 'mouse' && follow(e)}
           className={cn('relative aspect-[786/484] overflow-hidden rounded-xl bg-card', picked && 'invisible')}
         >
-          <CardMedia media={project.media} label={project.client} active />
+          <CardMedia media={project.media} label={project.client} active hovered={hovered} />
           <motion.span aria-hidden className="pointer-events-none absolute left-0 top-0" style={{ x: sx, y: sy }}>
             <span className="flex -translate-x-1/2 -translate-y-1/2 scale-90 items-center gap-2 whitespace-nowrap rounded-full bg-fg px-5 py-2.5 text-[15px] font-medium text-bg opacity-0 shadow-[0_10px_40px_rgb(0_0_0/0.45)] transition-[opacity,scale] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:scale-100 group-hover/card:opacity-100 group-focus-visible/card:scale-100 group-focus-visible/card:opacity-100">
               {project.href ? 'View project' : 'Coming soon'}
@@ -94,6 +97,6 @@ export function ProjectCardF({ project, index }: { project: Project; index: numb
           {project.year && <span className="shrink-0 tabular-nums text-white">{project.year}</span>}
         </span>
       </Wrapper>
-    </motion.div>
+    </div>
   )
 }
