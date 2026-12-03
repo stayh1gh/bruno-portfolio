@@ -56,7 +56,7 @@ const POINTS_RING = 50
 const RING_R = 2.1 // corner to centre
 const RING_SIDES = 10 // the rings are ten-sided, not round
 const GATE_BANDS = 3 // rings in one gate
-const GATE_GAP = 16 // distance between them
+const GATE_GAP = 28 // distance between them
 const PLANET_FAR = -900 // where a planet appears
 const PLANET_PACE = 0.5 // how fast it comes, as a share of the asteroids' speed
 const FIELD = 1.6 // asteroids fill an area this much wider than the screen, so plenty just pass by
@@ -82,7 +82,7 @@ type Rock = { mesh: THREE.Mesh; r: number; spin: THREE.Vector3; drift: THREE.Vec
 type Pillar = { mesh: THREE.Mesh; w: number; alive: boolean }
 type Pickup = { mesh: THREE.Mesh; kind: PickupKind; alive: boolean }
 type Bolt = { mesh: THREE.Mesh; alive: boolean }
-type Ring = { mesh: THREE.Group; mat: THREE.MeshStandardMaterial; glow: THREE.MeshBasicMaterial; core: THREE.MeshBasicMaterial; alive: boolean; passed: number }
+type Ring = { mesh: THREE.Group; mat: THREE.MeshStandardMaterial; glow: THREE.MeshBasicMaterial; core: THREE.MeshBasicMaterial; alive: boolean; next: number; hits: number; flare: number }
 type Planet = { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; r: number; alive: boolean; age: number }
 type Spark = { mesh: THREE.Mesh; v: THREE.Vector3; life: number; max: number }
 
@@ -272,7 +272,7 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
     mesh.add(disc)
     mesh.visible = false
     scene.add(mesh)
-    return { mesh, mat, glow, core, alive: false, passed: 0 }
+    return { mesh, mat, glow, core, alive: false, next: 0, hits: 0, flare: 0 }
   })
 
   // ---- Planets -----------------------------------------------------------------------------
@@ -477,7 +477,9 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
     const ring = rings.find((r) => !r.alive)
     if (!ring) return
     ring.alive = true
-    ring.passed = 0
+    ring.next = 0
+    ring.hits = 0
+    ring.flare = 0
     ring.mat.opacity = 0
     ring.glow.opacity = 0
     ring.core.opacity = 0
@@ -522,7 +524,7 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
       bounds.h * 0.2 + Math.sin(clock * 0.23 + 2) * bounds.h * 0.32,
     )
     let ring: Ring | null = null
-    for (const r of rings) if (r.alive && !r.passed && r.mesh.position.z > -85 && (!ring || r.mesh.position.z > ring.mesh.position.z)) ring = r
+    for (const r of rings) if (r.alive && r.next < GATE_BANDS && r.mesh.position.z > -85 && (!ring || r.mesh.position.z > ring.mesh.position.z)) ring = r
     if (ring) target.set(ring.mesh.position.x, ring.mesh.position.y)
     push.set(0, 0)
     for (const rock of rocks) {
@@ -761,7 +763,7 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
         // A gate run: one after another along a winding line.
         gateT += 1
         spawnRing(Math.sin(gateT * 0.9) * bounds.w * 0.5, Math.sin(gateT * 0.6 + 1) * bounds.h * 0.42)
-        nextRing = 62 / speed
+        nextRing = 96 / speed
       } else {
         spawnRing()
         nextRing = ((mode === 'play' ? 4.5 + Math.random() * 3 : 14 + Math.random() * 8) / Math.sqrt(boost)) * (zone === 'belt' ? 1.6 : 1)
@@ -770,48 +772,38 @@ export function createGame(canvas: HTMLCanvasElement, events: GameEvents) {
     for (const ring of rings) {
       if (!ring.alive) continue
       const p = ring.mesh.position
-      if (ring.passed) {
-        // Flown into: the gate flares, the ship goes on through the rest of it, and it fades.
-        ring.passed += dt
-        p.z += speed * dt
-        const left = Math.max(0, 1 - ring.passed / 0.7)
-        ring.mat.emissiveIntensity = 0.12 + 0.9 * left
-        ring.mat.opacity = left
-        ring.glow.opacity = left * 0.22
-        ring.core.opacity = left * 0.1
-        hidePassedBands(ring)
-        if (left <= 0) {
-          ring.alive = false
-          ring.mesh.visible = false
-        }
-        continue
-      }
-      const before = p.z
       p.z += speed * dt
       ring.mesh.rotation.z += dt * 0.25
-      // It fades in far away and pulses gently as it comes.
+      // Each band counts by itself as it reaches the ship: through it is a note (each one in a gate
+      // a step higher), points and a flare; around it loses the multiplier. All three raise it.
+      while (ring.next < GATE_BANDS && p.z - ring.next * GATE_GAP >= 0) {
+        ring.next++
+        if (mode === 'over') continue
+        if (Math.hypot(p.x - ship.position.x, p.y - ship.position.y) < RING_R * 0.95 - 0.3) {
+          ring.hits++
+          ring.flare = 1
+          for (let i = 0; i < 6; i++) {
+            const a = ring.mesh.rotation.z + ring.next * 0.26 + (i * Math.PI) / 3
+            burst(p.x + Math.cos(a) * RING_R, p.y + Math.sin(a) * RING_R, 0, 3, 6)
+          }
+          if (mode === 'play') shake = Math.max(shake, 0.12)
+          sound('ring', streak + ring.hits - 1)
+          addScore(POINTS_RING)
+          if (mode === 'play' && ring.hits === GATE_BANDS) setStreak(streak + 1)
+        } else if (mode === 'play') {
+          setStreak(0) // missed: the multiplier goes back to ×1
+        }
+      }
+      // It fades in far away, pulses gently as it comes, and flares when a band is flown through.
+      ring.flare = Math.max(0, ring.flare - dt / 0.5)
       const seen = THREE.MathUtils.clamp((p.z - FAR) / 35, 0, 1)
       hidePassedBands(ring)
       const pulse = 0.5 + 0.5 * Math.sin(clock * 6)
       ring.mat.opacity = seen
-      ring.mat.emissiveIntensity = 0.12 + 0.1 * pulse
-      ring.glow.opacity = seen * (0.05 + 0.04 * pulse)
+      ring.mat.emissiveIntensity = 0.12 + 0.1 * pulse + 0.8 * ring.flare
+      ring.glow.opacity = seen * (0.05 + 0.04 * pulse + 0.16 * ring.flare)
       ring.core.opacity = seen * (0.015 + 0.02 * pulse)
-      const reached = before < 0 && p.z >= 0
-      if (reached && mode !== 'over' && Math.hypot(p.x - ship.position.x, p.y - ship.position.y) < RING_R * 0.95 - 0.3) {
-        ring.passed = 0.0001
-        // Sparks thrown from around the first band.
-        for (let i = 0; i < 6; i++) {
-          const a = ring.mesh.rotation.z + (i * Math.PI) / 3
-          burst(p.x + Math.cos(a) * RING_R, p.y + Math.sin(a) * RING_R, 0, 3, 6)
-        }
-        if (mode === 'play') shake = Math.max(shake, 0.12)
-        if (mode === 'play') setStreak(streak + 1)
-        sound('ring', streak - 1)
-        addScore(POINTS_RING)
-      } else if (reached && mode === 'play') {
-        setStreak(0) // missed: the multiplier goes back to ×1
-      } else if (p.z > BEHIND + GATE_BANDS * GATE_GAP) {
+      if (p.z > BEHIND + GATE_BANDS * GATE_GAP) {
         ring.alive = false
         ring.mesh.visible = false
       }
