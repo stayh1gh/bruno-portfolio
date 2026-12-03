@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import { HERO } from '@/data'
 import { cn } from '@/lib/utils'
 import { EXPO, GUTTER } from './option'
+import { HeroGame } from './game/hero-game'
 
 const HOLD_MS = 4200 // time between swaps
 const CALM = [0.33, 0, 0.2, 1] as const // gentle in and out
@@ -21,6 +22,8 @@ const phraseV = {
  * (one phrase out, then the next in, with a slight drift). One size
  * for all (the longest fills the width), so nothing jumps.
  * A short line about the work sits above it (Bruno's Figma, node 153:1994).
+ * Behind the text a small ship flies through asteroids; clicking the background hands it to the
+ * visitor and the text fades away for the game (game/hero-game.tsx).
  * Reduced motion: just the name.
  */
 export function Hero({ go }: { go: boolean }) {
@@ -78,7 +81,9 @@ export function Hero({ go }: { go: boolean }) {
   const phrase = HERO.lines[k]
   return (
     <section ref={section} id="top" aria-label="Intro" className={cn('relative flex h-svh min-h-[32rem] flex-col justify-end pb-[max(1.75rem,3.4vw)]', GUTTER)}>
-      <motion.div style={{ y: lineY, opacity: fade }}>
+      <HeroGame go={go} />
+      {/* Clicks go through the text to the game behind it; it fades out while the game is played. */}
+      <motion.div style={{ y: lineY, opacity: fade }} className="game-fade pointer-events-none relative">
         <motion.div style={{ y: blurbY }}>
           <motion.p {...rise(0.45)} className="max-w-[47rem] pb-[max(0.4vw,0.25rem)] text-[17px] leading-[1.5] text-muted md:text-[21px] [text-wrap:balance]">
             {HERO.blurb.map((part) => part.t).join('')}

@@ -61,7 +61,7 @@ export function SoundToggle({ inline = false }: { inline?: boolean }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 1, duration: 0.6 }}
-      className="group/sound fixed bottom-5 left-5 z-50 flex h-10 items-center rounded-full border border-line bg-bg/70 text-muted backdrop-blur-md transition-colors duration-300 hover:border-fg/25 focus-within:border-fg/25 md:bottom-6 md:left-8 xl:left-12"
+      className="game-fade group/sound fixed bottom-5 left-5 z-50 flex h-10 items-center rounded-full border border-line bg-bg/70 text-muted backdrop-blur-md transition-colors duration-300 hover:border-fg/25 focus-within:border-fg/25 md:bottom-6 md:left-8 xl:left-12"
     >
       <button
         onClick={toggle}

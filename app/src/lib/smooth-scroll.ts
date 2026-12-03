@@ -15,6 +15,12 @@ export function startSmoothScroll() {
   }
 }
 
+/** Jump to the top of the page at once (the hero game starts there). */
+export function scrollToTop() {
+  if (lenis) lenis.scrollTo(0, { immediate: true, force: true })
+  else window.scrollTo(0, 0)
+}
+
 /** Freeze page scrolling (while an overlay is open) and let it go again. */
 export function pauseSmoothScroll(paused: boolean) {
   if (paused) lenis?.stop()
