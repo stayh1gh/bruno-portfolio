@@ -86,11 +86,15 @@ export function Cursor() {
 
   if (!enabled) return null
 
+  // A longer label (the hero game's "Click to take over") makes it a small frosted pill instead of a disc.
+  const pill = mode === 'view' && label.length > 8
   // A frosted-glass ring: see-through, softly blurring what's under it.
   const ring = {
     default: { size: 24, fill: 'rgb(232 238 248 / 0.08)', border: 'rgb(232 238 248 / 0.4)' },
     link: { size: 40, fill: 'rgb(232 238 248 / 0.14)', border: 'rgb(232 238 248 / 0.55)' },
-    view: { size: 76, fill: 'rgb(91 134 255 / 0.55)', border: 'rgb(185 213 255 / 0.6)' },
+    view: pill
+      ? { size: 30, fill: 'rgb(232 238 248 / 0.16)', border: 'rgb(232 238 248 / 0.4)' }
+      : { size: 76, fill: 'rgb(91 134 255 / 0.55)', border: 'rgb(185 213 255 / 0.6)' },
     hide: { size: 12, fill: 'rgb(232 238 248 / 0)', border: 'rgb(232 238 248 / 0)' },
   }[mode]
 
@@ -101,7 +105,7 @@ export function Cursor() {
           className="grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border"
           initial={false}
           animate={{
-            width: ring.size,
+            width: pill ? 118 : ring.size,
             height: ring.size,
             backgroundColor: ring.fill,
             borderColor: ring.border,
@@ -109,7 +113,7 @@ export function Cursor() {
             scale: down ? 0.82 : 1,
             // Blur what's under the ring, except over links so their text stays readable.
             backdropFilter: mode === 'link' ? 'blur(0px)' : 'blur(6px)',
-            boxShadow: mode === 'view' ? '0 0 28px rgb(79 141 255 / 0.4)' : '0 2px 12px rgb(0 0 0 / 0.25)',
+            boxShadow: mode === 'view' && !pill ? '0 0 28px rgb(79 141 255 / 0.4)' : '0 2px 12px rgb(0 0 0 / 0.25)',
           }}
           transition={{ type: 'spring', stiffness: 320, damping: 26 }}
         >
@@ -121,7 +125,7 @@ export function Cursor() {
                 animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
                 exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.12 } }}
                 transition={{ duration: 0.25 }}
-                className="text-[13px] font-medium tracking-[-0.01em] text-fg"
+                className={pill ? 'whitespace-nowrap text-[12px] font-medium tracking-[-0.01em] text-fg' : 'text-[13px] font-medium tracking-[-0.01em] text-fg'}
               >
                 {label}
               </motion.span>

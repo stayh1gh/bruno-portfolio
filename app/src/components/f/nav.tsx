@@ -30,7 +30,7 @@ export function NavF({ go }: { go: boolean }) {
       transition={{ duration: go && !hidden ? 0.7 : 0.5, delay: go && scrollY.get() < 120 && !hidden ? 0.15 : 0, ease: EXPO }}
       // Keyboard focus brings it back.
       onFocusCapture={() => setHidden(false)}
-      className="fixed inset-x-0 top-0 z-50"
+      className="game-fade fixed inset-x-0 top-0 z-50"
     >
       <div className={cn('flex h-[68px] items-center justify-between md:h-[80px]', GUTTER)}>
         <a href="#top" className="group/roll rounded font-display text-[22px] font-semibold tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-accent-2/60 md:text-[26px]">

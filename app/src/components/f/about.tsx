@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react'
+import { useEffect, useRef } from 'react'
+import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import { Rocket } from 'lucide-react'
 import { ABOUT_F, CONTACT_EMAIL } from '@/data'
 import { cn } from '@/lib/utils'
@@ -8,8 +8,9 @@ import { EXPO, GUTTER } from './option'
 
 /**
  * Second section on the page: what I care about and how I work, as one block of large body text in
- * three short paragraphs, left-aligned in a centred column. Its words fill from dim to white in reading order as it scrolls
- * through the screen (after Orvante Agency's manifesto on MotionSites), then a "Get in touch"
+ * three short paragraphs, left-aligned in a centred column. Once the section is on screen (the page pages
+ * straight to it, lib/smooth-scroll.ts), its words fill from dim to white in reading order, all of them,
+ * over a few seconds (after Orvante Agency's manifesto on MotionSites), then a "Get in touch"
  * button. Copy: `ABOUT_F[0]`; a "\n" starts a new paragraph.
  */
 export function AboutF() {
@@ -21,9 +22,16 @@ export function AboutF() {
     transition: { duration: 1.2, delay, ease: EXPO },
   })
 
-  // The statement fills while it travels from low on the screen to a bit above the middle.
+  // The whole statement fills once it is mostly on screen, on a timer rather than with the scroll,
+  // so it always finishes; it stays filled after that.
   const statementRef = useRef<HTMLParagraphElement>(null)
-  const { scrollYProgress } = useScroll({ target: statementRef, offset: ['start 0.85', 'end 0.45'] })
+  const inView = useInView(statementRef, { once: true, amount: 0.6 })
+  const fill = useMotionValue(0)
+  useEffect(() => {
+    if (!inView) return
+    const run = animate(fill, 1, { duration: FILL_SECONDS, delay: 0.35, ease: 'linear' })
+    return () => run.stop()
+  }, [inView, fill])
   const [statement] = ABOUT_F
   // Words in reading order; a "\n" in the copy starts a new paragraph (rendered as a break).
   const words = statement
@@ -48,7 +56,7 @@ export function AboutF() {
           ) : (
             <span key={i}>
               {i > 0 && words[i - 1] !== '\n' && ' '}
-              <Word progress={scrollYProgress} range={[i / (n + EDGE), (i + EDGE) / (n + EDGE)]} still={!!reduce}>
+              <Word progress={fill} range={[i / (n + EDGE), (i + EDGE) / (n + EDGE)]} still={!!reduce}>
                 {word}
               </Word>
             </span>
@@ -69,6 +77,8 @@ export function AboutF() {
     </section>
   )
 }
+
+const FILL_SECONDS = 3.6 // the whole statement, first word to last
 
 function Word({ children, progress, range, still }: { children: string; progress: MotionValue<number>; range: [number, number]; still: boolean }) {
   const opacity = useTransform(progress, range, still ? [1, 1] : [0.18, 1])

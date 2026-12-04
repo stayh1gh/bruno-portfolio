@@ -175,6 +175,52 @@ html[data-overlay-floating] .page-fade {
   transition: opacity 0.6s ease;
 }
 
+/* The hero game is being played (lib/game.ts): the hero text, the nav and the sound control fade
+   away so only the game is left. `!important` because Motion writes their opacity inline. */
+.game-fade {
+  transition: opacity 0.6s ease;
+}
+html[data-game] .game-fade {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+/* The sound control stays off the hero, where the game is taken over (components/sound-toggle.tsx). */
+.hero-hide {
+  transition: opacity 0.6s ease;
+}
+html[data-on-hero] .hero-hide {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* Touch screens: "Tap to take over" comes and goes every few seconds (game/hero-game.tsx). */
+@keyframes tap-hint {
+  0%, 45%, 100% { opacity: 0; transform: translateY(6px); }
+  55%, 88% { opacity: 0.85; transform: none; }
+}
+.tap-hint {
+  animation: tap-hint 5s ease-in-out 2s infinite both;
+}
+
+/* Hero game HUD: a line that shows for a moment (new zone, pickup), and the multiplier popping
+   in when it changes. */
+@keyframes game-note {
+  0% { opacity: 0; transform: translateY(6px); }
+  12%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+.game-note {
+  animation: game-note 2.6s ease both;
+}
+@keyframes game-pop {
+  0% { opacity: 0; transform: scale(1.8); }
+  100% { opacity: 1; transform: none; }
+}
+.game-pop {
+  display: inline-block;
+  animation: game-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* The "Get in touch" rocket, about to launch: a quick, small shudder with a slight lift. */
 @keyframes rocket-tremble {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
