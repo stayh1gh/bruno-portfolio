@@ -1,28 +1,26 @@
-// The site's music: two tracks that crossfade. Both are CC0 (free to use, no credit needed) from
-// opengameart.org, so they can be committed and deployed:
-// - 'calm', for the page: "I Want to Go Home" by Eldritch Grim, after Rafael Krux's "Nostalgic
-//   Piano" (public/audio/page.mp3).
-// - 'drive', while the visitor is flying the hero game (components/f/game): "Space Battle" by
-//   MintoDog (public/audio/game.mp3), kept low so it sits under the game's sounds.
+// The site's music plays only while the visitor is flying the hero game (components/f/game):
+// "Space Battle" by MintoDog (public/audio/game.mp3, CC0 from opengameart.org), kept low so it sits
+// under the game's sounds. The page itself is silent ('calm' = no music); it fades in on takeover
+// and out again on exit or pause. (The old page track, public/audio/page.mp3, is no longer played.)
 // Browsers only allow audio after a click, tap or key press, so it starts on the first one. It
 // follows the corner sound toggle and its volume.
 import { onSoundChange, onVolumeChange, soundEnabled, soundVolume } from './sound-pref'
 
 export type MusicMood = 'calm' | 'drive'
 
-const TRACKS: Record<MusicMood, { src: string; volume: number }> = {
-  calm: { src: '/audio/page.mp3', volume: 0.22 }, // volumes are at full slider
-  drive: { src: '/audio/game.mp3', volume: 0.14 },
+type Track = 'drive'
+const TRACKS: Record<Track, { src: string; volume: number }> = {
+  drive: { src: '/audio/game.mp3', volume: 0.14 }, // volume at full slider
 }
 const FADE = 1.6 // seconds between moods
 
-const players: Partial<Record<MusicMood, HTMLAudioElement>> = {}
-const fades: Partial<Record<MusicMood, number>> = {}
+const players: Partial<Record<Track, HTMLAudioElement>> = {}
+const fades: Partial<Record<Track, number>> = {}
 let mood: MusicMood = 'calm'
 let started = false
 
 /** Fade one track to a level. At 0 it pauses; the game track also goes back to its start. */
-function fadeTo(which: MusicMood, to: number, over: number) {
+function fadeTo(which: Track, to: number, over: number) {
   cancelAnimationFrame(fades[which] ?? 0)
   if (!players[which] && to > 0) {
     const a = new Audio(TRACKS[which].src)
@@ -51,7 +49,7 @@ function fadeTo(which: MusicMood, to: number, over: number) {
 function sync(over: number) {
   if (!started) return
   const on = soundEnabled() && !document.hidden
-  for (const which of ['calm', 'drive'] as const) fadeTo(which, on && which === mood ? TRACKS[which].volume * soundVolume() : 0, over)
+  for (const which of ['drive'] as const) fadeTo(which, on && which === mood ? TRACKS[which].volume * soundVolume() : 0, over)
 }
 
 /** Call from a user gesture: the music starts, in whichever mood is set. */
@@ -64,7 +62,7 @@ export function startGameMusic() {
   sync(2.5)
 }
 
-/** 'drive' while the visitor is flying the hero game, 'calm' otherwise. */
+/** 'drive' while the visitor is flying the hero game, 'calm' (silence) otherwise. */
 export function setMusicMood(next: MusicMood) {
   if (mood === next) return
   mood = next

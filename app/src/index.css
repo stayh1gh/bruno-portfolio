@@ -184,6 +184,14 @@ html[data-game] .game-fade {
   opacity: 0 !important;
   pointer-events: none;
 }
+/* The sound control stays off the hero, where the game is taken over (components/sound-toggle.tsx). */
+.hero-hide {
+  transition: opacity 0.6s ease;
+}
+html[data-on-hero] .hero-hide {
+  opacity: 0 !important;
+  pointer-events: none;
+}
 
 /* Touch screens: "Tap to take over" comes and goes every few seconds (game/hero-game.tsx). */
 @keyframes tap-hint {

@@ -86,7 +86,7 @@ export function Cursor() {
 
   if (!enabled) return null
 
-  // A longer label (the hero game's "Take the wheel") makes it a small frosted pill instead of a disc.
+  // A longer label (the hero game's "Click to take over") makes it a small frosted pill instead of a disc.
   const pill = mode === 'view' && label.length > 8
   // A frosted-glass ring: see-through, softly blurring what's under it.
   const ring = {

@@ -9,7 +9,7 @@ import { CardMedia } from '../work'
  * A featured project in the carousel (Bruno's Figma, node 153:1994): a thin-bordered card with
  * rounded corners, the cover inside it, and a caption row under it with the project's line and
  * year. It floats gently. Hovering shows a "View project" pill that follows the pointer over the cover
- * (it stands in for the cursor there); the carousel dims the other cards (index.css, .drift-row).
+ * (it stands in for the cursor there; frosted and see-through like the hero's "Click to take over" pill, tinted dark so it reads on light covers); the carousel dims the other cards (index.css, .drift-row).
  * Clicking opens the project in place (project-view.tsx).
  */
 export const CARD_F = 'w-[84vw] max-w-[26rem] sm:w-[62vw] sm:max-w-none lg:w-[57vw] lg:max-w-[64rem]'
@@ -79,7 +79,7 @@ export function ProjectCardF({ project, index }: { project: Project; index: numb
         >
           <CardMedia media={project.media} label={project.client} active />
           <motion.span aria-hidden className="pointer-events-none absolute left-0 top-0" style={{ x: sx, y: sy }}>
-            <span className="flex -translate-x-1/2 -translate-y-1/2 scale-90 items-center gap-2 whitespace-nowrap rounded-full bg-fg px-5 py-2.5 text-[15px] font-medium text-bg opacity-0 shadow-[0_10px_40px_rgb(0_0_0/0.45)] transition-[opacity,scale] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:scale-100 group-hover/card:opacity-100 group-focus-visible/card:scale-100 group-focus-visible/card:opacity-100">
+            <span className="flex -translate-x-1/2 -translate-y-1/2 scale-90 items-center gap-2 whitespace-nowrap rounded-full border border-[rgb(232_238_248/0.4)] bg-[rgb(6_8_12/0.38)] px-5 py-2.5 text-[15px] font-medium text-fg opacity-0 shadow-[0_2px_12px_rgb(0_0_0/0.25)] backdrop-blur-[8px] transition-[opacity,scale] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:scale-100 group-hover/card:opacity-100 group-focus-visible/card:scale-100 group-focus-visible/card:opacity-100">
               {project.href ? 'View project' : 'Coming soon'}
               {project.href && (
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>

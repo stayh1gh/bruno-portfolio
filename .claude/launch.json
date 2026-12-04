@@ -4,14 +4,41 @@
     {
       "name": "portfolio",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["serve.py", "4173"],
+      "runtimeArgs": [
+        "serve.py",
+        "4173"
+      ],
       "port": 4173
     },
     {
       "name": "portfolio-motion-redesign",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "app", "run", "dev", "--", "--port", "4185", "--strictPort"],
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4185",
+        "--strictPort"
+      ],
       "port": 4185
+    },
+    {
+      "name": "portfolio-hero-game",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4191",
+        "--strictPort"
+      ],
+      "port": 4191
     }
   ]
 }

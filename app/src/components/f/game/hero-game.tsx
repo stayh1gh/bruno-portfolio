@@ -10,7 +10,7 @@ import type { Game } from './engine'
 
 /**
  * The hero's background, which is also a game. Behind the text a small ship flies itself through
- * asteroids and rings. Clicking the background ("Take the wheel" on the cursor) hands the ship to
+ * asteroids and rings. Clicking the background ("Click to take over" on the cursor) hands the ship to
  * the visitor: the hero text and the nav fade away, the ship follows the mouse and the left button
  * shoots. A right click or Esc gives the page back; so does losing, after the score has shown
  * for a moment.
@@ -165,7 +165,7 @@ export function HeroGame({ go }: { go: boolean }) {
     } else if (inViewRef.current && !document.hidden) g.start()
   }, [paused])
 
-  // The music is calm on the page and picks up while someone is flying (not while paused).
+  // Music plays only while someone is flying (not while paused); the page itself is silent.
   useEffect(() => {
     setMusicMood(mode === 'play' && !paused ? 'drive' : 'calm')
     return () => setMusicMood('calm')
@@ -240,7 +240,7 @@ export function HeroGame({ go }: { go: boolean }) {
       ref={layer}
       onClick={takeOver}
       data-cursor={!ready ? undefined : mode === 'auto' ? 'view' : mode === 'play' ? 'hide' : undefined}
-      data-cursor-label="Take the wheel"
+      data-cursor-label="Click to take over"
       className={cn('absolute inset-0 overflow-hidden select-none', mode === 'play' && 'touch-none')}
     >
       <canvas

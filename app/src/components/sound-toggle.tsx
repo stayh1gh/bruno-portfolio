@@ -19,6 +19,22 @@ export function SoundToggle({ inline = false }: { inline?: boolean }) {
   useEffect(() => onVolumeChange(setVolume), [])
   useEffect(setupMusic, [])
   useEffect(setupHoverSound, [])
+  // The hero (where the game is taken over) has no sound control: it shows from the next section on.
+  useEffect(() => {
+    if (inline) return
+    const hero = document.getElementById('top')
+    if (!hero) return
+    const html = document.documentElement
+    const io = new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio > 0.5) html.dataset.onHero = ''
+      else delete html.dataset.onHero
+    }, { threshold: [0, 0.5, 1] })
+    io.observe(hero)
+    return () => {
+      io.disconnect()
+      delete html.dataset.onHero
+    }
+  }, [inline])
   useEffect(() => {
     const unlock = () => unlockMusic()
     window.addEventListener('pointerdown', unlock, { once: true })
@@ -61,7 +77,7 @@ export function SoundToggle({ inline = false }: { inline?: boolean }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 1, duration: 0.6 }}
-      className="game-fade group/sound fixed bottom-5 left-5 z-50 flex h-10 items-center rounded-full border border-line bg-bg/70 text-muted backdrop-blur-md transition-colors duration-300 hover:border-fg/25 focus-within:border-fg/25 md:bottom-6 md:left-8 xl:left-12"
+      className="game-fade hero-hide group/sound fixed bottom-5 left-5 z-50 flex h-10 items-center rounded-full border border-line bg-bg/70 text-muted backdrop-blur-md transition-colors duration-300 hover:border-fg/25 focus-within:border-fg/25 md:bottom-6 md:left-8 xl:left-12"
     >
       <button
         onClick={toggle}
