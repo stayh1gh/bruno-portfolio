@@ -170,7 +170,15 @@ export const PROJECTS: Project[] = [
     client: 'GameplayWiz',
     mark: 'GW',
     tags: ['UX/UI', 'Product'],
-    media: { kind: 'soon' },
+    media: {
+      kind: 'video',
+      // The real app on Bruno's player account in a plain window, zooming in on each moment inside it:
+      // watch a Wizzy's review of his game, the AI Analysis, the leaderboard; then the logo. Plays on hover.
+      // Made in portfolio-videos (Remotion), composition "GameplayWiz".
+      mp4: '/images/cards/gameplaywiz.mp4',
+      webm: '/images/cards/gameplaywiz.webm',
+      poster: '/images/cards/gameplaywiz-poster.jpg',
+    },
   },
   // The next three have written case studies on the live site (js/data.js at the repo root).
   // Headlines here are Claude's wording from that copy: Bruno to review.
