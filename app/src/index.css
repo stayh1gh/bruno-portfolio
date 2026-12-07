@@ -101,6 +101,17 @@ body {
   opacity: 0;
 }
 
+/* Tailwind v4 leaves buttons with the arrow cursor; every clickable control gets the hand. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+}
+
 /* Custom cursor (components/cursor.tsx): hide the system pointer on mouse/trackpad devices. */
 html.custom-cursor,
 html.custom-cursor * {
@@ -228,4 +239,21 @@ html[data-on-hero] .hero-hide {
   40% { transform: translate(0.7px, -1.4px) rotate(3deg); }
   60% { transform: translate(-0.5px, -1px) rotate(-3deg); }
   80% { transform: translate(0.6px, -1.6px) rotate(4deg); }
+}
+
+/* The globe's Next / Previous arrows: a game-like nudge outward, over and over (--dir: 1 or -1). */
+@keyframes place-nudge {
+  0%, 100% { transform: translateX(0); }
+  45% { transform: translateX(calc(var(--dir, 1) * 7px)); }
+  60% { transform: translateX(calc(var(--dir, 1) * 5px)); }
+}
+
+/* Next while idle on a place: a slow "press start" pulse, and its keycap blinking white. */
+@keyframes place-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes key-blink {
+  0%, 100% { background: transparent; color: #fff; }
+  50% { background: #fff; color: #0b1230; }
 }

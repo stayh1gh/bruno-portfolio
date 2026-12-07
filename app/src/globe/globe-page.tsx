@@ -1,0 +1,1428 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
+import '@fontsource/marcellus/400.css'
+import { IlloEarth, PRESETS } from './illo-earth'
+import { HOME, type LatLng } from './geo'
+import { PLACES, type Country, type Place } from './places'
+import { Rocket } from 'lucide-react'
+import { ABOUT_F, CONTACT_EMAIL, FEATURED, LINKS, type Project } from '@/data'
+import { CardMedia } from '@/components/work'
+import { CARD_STYLES, PinCardAlt, type CardStyle } from './pin-cards'
+import { drawRocket, ROCKET_H, ROCKET_PIVOT, ROCKET_W } from './rocket-art'
+import { CasePage, rectOf, type CasePhase, type Rect } from './case-page'
+import { downloadResume, ResumePage } from './resume-page'
+
+/**
+ * The globe portfolio's hero, as Bruno designed it in Figma ("Globe hero / C · Flat", node
+ * 229:4488): a nav, a serif intro line, and the Halftone earth, big and upright, rising from the
+ * bottom of a dark starry sky. Pins, scrolling between places and the fly-in to a project come next.
+ *
+ * The earth's look defaults to that pick (`f`), lit by the real sun: the side of the earth where
+ * it's night right now is dark, with city lights (`?look=night` is the all-night version). The looks compared on the way stay reachable by
+ * URL: `?look=a|b|c|e` (see `PRESETS`), `d` (studio), `poly`, `pixel`, `real`.
+ */
+// The old looks load only when asked for (`?look=…`), so they stay out of the site's main download.
+const OLD: Record<string, () => Promise<new (canvas: HTMLCanvasElement, opts: { start: LatLng; reducedMotion?: boolean; onReady: () => void }) => { dispose(): void }>> = {
+  poly: () => import('./poly-earth').then((m) => m.PolyEarth),
+  pixel: () => import('./pixel-earth').then((m) => m.PixelEarth),
+  real: () => import('./earth-scene').then((m) => m.EarthScene),
+  d: () => import('./marble-earth').then((m) => m.MarbleEarth),
+}
+const MARBLE_BG = '#05060c' // marble-earth.ts's sky
+
+/** Sky colour behind the canvas for each look, and whether it's dark (the text follows). */
+const LOOKS: Record<string, { bg: string; dark: boolean }> = {
+  ...Object.fromEntries(Object.entries(PRESETS).map(([id, p]) => [id, { bg: p.sky.base, dark: p.dark }])),
+  d: { bg: MARBLE_BG, dark: true },
+}
+
+// Type: Marcellus for the headline and the logo; SF Pro for everything else (Display for the
+// About text's larger size, Text for the small UI).
+const SERIF = "'Marcellus', 'Instrument Serif', Georgia, serif"
+const DISPLAY = "'SF Pro Display', 'SF Pro', -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+const SANS = "'SF Pro Text', 'SF Pro', -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+const EASE = [0.2, 0.7, 0.2, 1] as const
+/** How long a card stays up, ms, before the globe flies on to a step the visitor queued. */
+const HOLD = 650
+/** The white curtain's ease: slow off the mark, fast through the middle, slow to rest. */
+const CURTAIN_EASE = [0.76, 0, 0.24, 1] as const
+
+export function GlobePage() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const reduce = !!useReducedMotion()
+  const params = new URLSearchParams(location.search)
+  const look = params.get('look') ?? 'f'
+  // Other pin card looks, parked (pin-cards.tsx): only by address, `?card=atlas|stamp|pass|log`.
+  const cardLook: CardStyle = CARD_STYLES.some((x) => x.id === params.get('card')) ? (params.get('card') as CardStyle) : 'now'
+  // The sun is where it really is now; `?at=2026-12-04T23:00Z` (any date the browser parses) lights another moment.
+  const at = params.get('at')
+  const time = at && !Number.isNaN(Date.parse(at)) ? new Date(at) : undefined
+  const [ready, setReady] = useState(false)
+  const [globeTop, setGlobeTop] = useState<number | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null) // the top-bar link under the pointer
+  const [menuOpen, setMenuOpen] = useState(false) // the phone menu
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const on = () => setPhone(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const [footerH, setFooterH] = useState(0)
+  // The footer comes in after its rocket has crossed the sky: then the planet and the text show.
+  const [launched, setLaunched] = useState(false) // the footer content's height, for placing the planet above it
+
+  // The phone menu closes on Escape and on a tap outside it.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false)
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element
+      if (!t.closest('#globe-menu, [aria-controls="globe-menu"]')) setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [menuOpen])
+  // Which page shows: the globe, or Work (`#work`). Changing page drops a white curtain from the top;
+  // the page swaps behind it, and the curtain lifts back up to reveal it (after fabio.freire.nom.br's
+  // first load).
+  // A project's case study is `#work/<slug>`, over Work: its card's cover flies into the page. The
+  // live site's `?project=…` addresses land there too.
+  const [initial] = useState(() => {
+    const deep = new URLSearchParams(location.search).get('project')
+    if (deep) history.replaceState(null, '', `${location.pathname}#work/${deep}`)
+    return parseHash()
+  })
+  const [page, setPage] = useState<Page>(initial.page)
+  const pageRef = useRef(page)
+  pageRef.current = page
+  const [caseView, setCaseView] = useState<{ slug: string; phase: CasePhase; from: Rect | null } | null>(
+    initial.slug ? { slug: initial.slug, phase: 'opening', from: null } : null,
+  )
+  const caseRef = useRef(caseView)
+  caseRef.current = caseView
+  const caseFrom = useRef<Rect | null>(null) // the clicked card's cover, set just before the address changes
+  const openedHere = useRef(false) // opened by a click here, so "Back to work" can step back in history
+  const openCase = (slug: string, from: Rect) => {
+    caseFrom.current = from
+    openedHere.current = true
+    location.hash = `work/${slug}`
+  }
+  const closeCase = () => {
+    if (openedHere.current) history.back()
+    else location.hash = 'work'
+  }
+  // Every link to the Resume also downloads the CV's PDF (Bruno: "it also downloads the resume").
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      if ((e.target as Element | null)?.closest?.('a[href="#resume"]')) downloadResume()
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+  const curtain = useMotionValue(-110) // the curtain's offset, % of the screen: -110 is up out of sight, its shadow too
+  const curtainY = useTransform(curtain, (v) => `${v}%`)
+  useEffect(() => {
+    let run = 0
+    // Down comes the curtain, `change` happens behind it, up it goes.
+    const swap = async (change: () => void) => {
+      const id = ++run
+      setMenuOpen(false)
+      if (reduce) return change()
+      await animate(curtain, 0, { duration: 0.75, ease: CURTAIN_EASE })
+      if (id !== run) return
+      change()
+      await new Promise((r) => window.setTimeout(r, 220))
+      if (id !== run) return
+      await animate(curtain, -110, { duration: 0.85, ease: CURTAIN_EASE })
+    }
+    const onHash = () => {
+      const next = parseHash()
+      const open = caseRef.current
+      if (next.page !== pageRef.current)
+        return swap(() => {
+          setPage(next.page)
+          setCaseView(next.slug ? { slug: next.slug, phase: 'opening', from: null } : null)
+        })
+      if (next.page !== 'work') return
+      // On Work: a card opens its case study, leaving it flies it back, the next project swaps under the curtain.
+      if (next.slug && !open) {
+        setCaseView({ slug: next.slug, phase: 'opening', from: caseFrom.current })
+        caseFrom.current = null
+      } else if (!next.slug && open && open.phase !== 'closing') setCaseView({ ...open, phase: 'closing' })
+      else if (next.slug && open && next.slug !== open.slug)
+        swap(() => setCaseView({ slug: next.slug!, phase: 'opening', from: null }))
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [reduce, curtain])
+  const pins = useRef<(HTMLDivElement | null)[]>([])
+  // While Work or the Resume covers the globe (they swap behind the curtain), it stops drawing.
+  useEffect(() => earthRef.current?.setPaused(page !== 'home'), [page])
+  const earthRef = useRef<IlloEarth | null>(null)
+  // Where the visitor is: 0 the intro (top of the globe), 1 the whole globe on home, then one step
+  // per job, newest first. `card` is the place whose card shows (-1 while flying).
+  const [step, setStep] = useState(0)
+  const [card, setCard] = useState(-1)
+
+  // In the earth view, if the visitor stops at a place (and there's somewhere left to go), bring the
+  // scroll hint back after a few seconds; any step hides it again.
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    setIdle(false)
+    if (step === 0 || step > PLACES.length || card !== step - 1) return
+    const t = window.setTimeout(() => setIdle(true), 4000)
+    return () => window.clearTimeout(t)
+  }, [step, card])
+  const preset = PRESETS[look]
+  const light = LOOKS[look] ? !LOOKS[look].dark : false
+  // Capture modes, for making pictures of the earth (the Figma frames and components use them):
+  // `?bare` the earth without text, `?solo` the whole globe alone on a clear background, `?sky` the
+  // sky alone with every star lit.
+  const solo = params.has('solo')
+  const skyOnly = params.has('sky')
+  const bare = solo || skyOnly || params.has('bare')
+
+  useEffect(() => {
+    if (!canvas.current) return
+    const base = { start: HOME, reducedMotion: reduce, onReady: () => setReady(true) }
+    // Pins follow their places every frame: moved straight on the elements, not through React.
+    const onPin = (i: number, x: number, y: number, facing: number) => {
+      const el = pins.current[i]
+      if (!el) return
+      el.style.transform = `translate(${x}px, ${y}px)`
+      // Fades out as the place turns toward the edge, gone round the back.
+      const o = Math.min(1, Math.max(0, (facing - 0.1) / 0.2))
+      el.style.opacity = String(o)
+      el.style.visibility = o > 0 ? 'visible' : 'hidden'
+    }
+    const pinned = PLACES.map((p) => p.at)
+    const illo = preset
+      ? new IlloEarth(canvas.current, {
+          ...base,
+          preset,
+          solo,
+          skyOnly,
+          time,
+          drag: bare, // the page turns the globe (scroll); captures keep drag for framing by hand
+          onLayout: setGlobeTop,
+          pins: pinned,
+          onPin: bare ? undefined : onPin,
+        })
+      : null
+    earthRef.current = illo
+    illo?.setPaused(pageRef.current !== 'home') // opened straight onto Work or the Resume
+    let earth: { dispose(): void } | null = illo
+    let gone = false
+    if (!illo) {
+      const el = canvas.current
+      ;(OLD[look] ?? OLD.poly)().then((Old) => {
+        if (!gone) earth = new Old(el, base)
+      })
+    }
+    return () => {
+      gone = true
+      earthRef.current = null
+      earth?.dispose()
+    }
+  }, [reduce, look, preset, solo, skyOnly, bare, at]) // eslint-disable-line react-hooks/exhaustive-deps -- `time` is read from `at`
+
+  // Each step flies the globe to its place, drawing a line from the place it left; the card shows on
+  // landing. Scrolls that come in faster than that queue up (`target`): the globe still stops at
+  // every place in between long enough to show its card, flying quicker while more are waiting.
+  const leftStep = useRef(0)
+  const target = useRef(0) // the step the visitor has scrolled to
+  const busy = useRef(false) // flying, or holding on a card before the next queued step
+  const pump = useRef(() => {})
+  pump.current = () => {
+    if (busy.current) return
+    const at = leftStep.current
+    const to = target.current
+    if (to === at) return
+    // Between places the globe stops at each one on the way (Next/Previous clicked quickly);
+    // into or out of the globe (scrolling) it goes straight there.
+    setStep(onGlobe(at) && onGlobe(to) ? at + Math.sign(to - at) : to)
+  }
+  // The place the visitor was last at: scrolling back up from the About text returns there.
+  const lastPlace = useRef(1)
+  const moveRef = useRef((_: number) => {})
+  // Presses of Previous / Next (clicks or arrow keys), for their press animation.
+  const [kicks, setKicks] = useState({ left: 0, right: 0 })
+  /** Next/Previous: one place on, or back (they show only on the globe). */
+  const move = (dir: number) => {
+    setKicks((k) => (dir < 0 ? { ...k, left: k.left + 1 } : { ...k, right: k.right + 1 }))
+    const from = onGlobe(target.current) ? target.current : lastPlace.current
+    target.current = Math.min(OUTRO - 1, Math.max(1, from + dir))
+    pump.current()
+  }
+  moveRef.current = move
+  // After landing, a queued step waits this long so its card is seen.
+  const settle = () => {
+    busy.current = true
+    window.setTimeout(() => {
+      busy.current = false
+      pump.current()
+    }, target.current !== leftStep.current ? HOLD : 0)
+  }
+  useEffect(() => {
+    const earth = earthRef.current
+    if (!earth || !ready || bare) return
+    const left = leftStep.current
+    leftStep.current = step
+    if (onGlobe(step)) lastPlace.current = step
+    // The outro and the footer (past the last place): the globe stays put while it leaves the screen.
+    earth.leave(step >= OUTRO)
+    if (step >= OUTRO) {
+      setCard(-1)
+      return settle()
+    }
+    const here = step === 0 ? 0 : step - 1
+    // Back from the outro: the globe is already there, only its card comes back.
+    if (left === OUTRO) {
+      setCard(here)
+      return settle()
+    }
+    const to = PLACES[here]
+    const hop: [LatLng, LatLng] | null = left > 0 && step > 0 && left !== step ? [PLACES[left - 1].at, to.at] : null
+    setCard((c) => (c === here ? c : -1))
+    // The line into a freelance job is dotted.
+    const dotted = to.kind === 'job' && !!to.freelance
+    // More steps waiting: fly (and draw the line) quicker.
+    const speed = target.current !== step ? 1.9 : 1
+    busy.current = true
+    earth.travel(
+      to.at,
+      step === 0 ? 'hero' : 'focus',
+      hop,
+      () => {
+        if (leftStep.current !== step) return
+        setCard(here)
+        settle()
+      },
+      dotted,
+      speed,
+    )
+  }, [step, ready, bare, look]) // eslint-disable-line react-hooks/exhaustive-deps -- `settle` reads refs only
+
+  // The footer view's small planet: in the open sky between the top bar and the footer's content,
+  // on the right. Phones have no room for it.
+  useEffect(() => {
+    const earth = earthRef.current
+    if (!earth || !ready || bare) return
+    const W = window.innerWidth
+    const H = window.innerHeight
+    const on = step === FOOTER && launched && W >= 640 && footerH > 0
+    if (!on) return earth.setPlanet(false)
+    const contentTop = H - footerH // where the footer's content starts
+    const r = Math.min(Math.min(W, H) * 0.09, (contentTop - TOP_BAR) * 0.3)
+    earth.setPlanet(true, { x: W * 0.76, y: (TOP_BAR + contentTop) / 2, r })
+  }, [step, footerH, ready, bare, launched])
+  useEffect(() => {
+    if (step !== FOOTER) setLaunched(false)
+  }, [step])
+
+  // One scroll (wheel gesture, swipe or key) = one step. A trackpad flick sends a long stream of
+  // wheel events: only the start of a gesture counts.
+  useEffect(() => {
+    if (bare || !preset) return
+    const last = FOOTER // steps: intro, home, then each job, then the outro (About), then the footer
+    let lastWheel = 0
+    let sum = 0
+    let armed = false
+    let lockedUntil = 0
+    const go = (dir: number) => {
+      const now = performance.now()
+      if (now < lockedUntil) return
+      lockedUntil = now + 300
+      // Scrolling goes through the sections, not the places: intro → the globe (at the place it was
+      // last at) → About → footer, and back. Next/Previous move between the places.
+      const from = target.current
+      let to: number
+      if (dir > 0) to = from === 0 ? lastPlace.current : onGlobe(from) ? OUTRO : Math.min(last, from + 1)
+      else to = from === FOOTER ? OUTRO : from === OUTRO ? lastPlace.current : 0
+      target.current = to
+      pump.current()
+    }
+    // Only the globe steps; the Work page scrolls as pages do.
+    const away = () => pageRef.current !== 'home'
+    const onWheel = (e: WheelEvent) => {
+      if (away()) return
+      e.preventDefault()
+      const now = performance.now()
+      if (now - lastWheel > 220) {
+        sum = 0
+        armed = true
+      }
+      lastWheel = now
+      sum += e.deltaY
+      if (armed && Math.abs(sum) > 24) {
+        armed = false
+        go(Math.sign(sum))
+      }
+    }
+    let touchY = 0
+    const onTouchStart = (e: TouchEvent) => void (touchY = e.touches[0].clientY)
+    const onTouchEnd = (e: TouchEvent) => {
+      if (away()) return
+      const dy = touchY - e.changedTouches[0].clientY
+      if (Math.abs(dy) > 40) go(Math.sign(dy))
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (away()) return
+      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) go(1)
+      else if (['ArrowUp', 'PageUp'].includes(e.key)) go(-1)
+      else if (onGlobe(target.current) && e.key === 'ArrowRight') moveRef.current(1)
+      else if (onGlobe(target.current) && e.key === 'ArrowLeft') moveRef.current(-1)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchend', onTouchEnd)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [bare, preset])
+
+  // This page never scrolls, so drop the space the site reserves for a scrollbar: the canvas is
+  // sized to the whole window and the earth would sit off-centre next to the text otherwise.
+  useEffect(() => {
+    const root = document.documentElement
+    const before = root.style.scrollbarGutter
+    root.style.scrollbarGutter = 'auto'
+    if (solo) root.style.background = 'transparent'
+    return () => void (root.style.scrollbarGutter = before)
+  }, [solo])
+
+  const ink = light ? '#1c2440' : '#e8eef8'
+  const fadeIn = (delay: number) => ({
+    initial: { opacity: 0, y: 12 },
+    animate: ready ? { opacity: 1, y: 0 } : undefined,
+    transition: { duration: reduce ? 0 : 1.1, delay: reduce ? 0 : delay, ease: EASE },
+  })
+  // Exploring the globe (past the intro): the logo goes and the links move to the centre.
+  const docked = step > 0
+  const outro = step >= OUTRO
+  // Phones, on the globe: the place's card sits under the globe, full width, easier to read.
+  const dock = phone && onGlobe(step)
+  const bar = { duration: reduce ? 0 : 0.7, ease: EASE }
+  // The intro text: in on arrival, out (upward) once the visitor starts exploring, back at the top.
+  const intro = (delay: number) => ({
+    initial: { opacity: 0, y: 12 },
+    animate: ready ? (step === 0 ? { opacity: 1, y: 0 } : { opacity: 0, y: -28 }) : undefined,
+    transition: { duration: reduce ? 0 : step === 0 ? 1.1 : 0.6, delay: reduce || step > 0 ? 0 : delay, ease: EASE },
+  })
+
+  // The page box is `overflow-clip`, not hidden: the pin cards reach past the edges, and a hidden
+  // box can still be scrolled sideways (by focus or scrollIntoView). `flow-root` keeps the heading's
+  // margin inside it.
+  return (
+    <div className="relative flow-root h-svh overflow-clip" style={{ background: solo ? 'transparent' : (LOOKS[look]?.bg ?? '#000') }}>
+      <motion.canvas
+        ref={canvas}
+        aria-hidden
+        className="absolute top-0 left-0 h-full w-full"
+        initial={bare ? false : { opacity: 0, y: 40 }} // captures need the finished picture, not the fade-in
+        animate={ready ? { opacity: 1, y: 0 } : undefined}
+        transition={{ duration: reduce ? 0 : 1.6, ease: EASE }}
+      />
+
+      {!bare && (
+        <>
+          {/* The top bar: logo left, links right on the intro; once exploring, the logo fades out and
+              the links slide to the centre (layout animation). */}
+          <motion.nav
+            {...fadeIn(0.3)}
+            aria-label="Main"
+            className={`absolute inset-x-0 top-0 ${menuOpen ? 'z-30' : 'z-10'} flex h-[84px] items-center ${docked ? 'justify-center' : 'justify-between'}`}
+            // The logo and links line up with the earth's edges (the column the rest of the page uses).
+            style={{ paddingInline: `max(clamp(20px, 6.67vw, 96px), calc((100% - ${EARTH_WIDTH}) / 2))` }}
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              {!docked && (
+                <motion.a
+                  key="logo"
+                  href="/"
+                  className="hidden text-[24px] leading-none tracking-[-0.03em] sm:block"
+                  style={{ fontFamily: SERIF, color: light ? ink : '#fafafa' }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={bar}
+                >
+                  bruno.
+                </motion.a>
+              )}
+            </AnimatePresence>
+            {/* Hover (Figma 241:5297): a glass pill behind the link, sliding from link to link. The
+                links carry up to 16px of padding for it, so the row is pulled out as much on the right. */}
+            <motion.div
+              layout="position"
+              transition={bar}
+              className={`hidden items-center text-[16px] sm:flex ${docked ? 'gap-[clamp(8px,1.4vw,20px)]' : 'gap-[3px] -mr-[clamp(6px,1.2vw,16px)]'}`}
+              style={{ fontFamily: SANS }}
+              onMouseLeave={() => setHovered(null)}
+            >
+              {NAV.map(({ label, href, external }) => (
+                <a
+                  key={label}
+                  href={href}
+                  {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+                  onMouseEnter={() => setHovered(label)}
+                  onFocus={() => setHovered(label)}
+                  onBlur={() => setHovered(null)}
+                  className={`relative flex h-11 items-center px-[clamp(6px,1.2vw,16px)] whitespace-nowrap transition-colors duration-200 ${docked ? 'font-medium text-[#fafafa]' : hovered === label ? 'text-[#fafafa]' : 'text-[#a1a1aa]'}`}
+                >
+                  <AnimatePresence>
+                    {hovered === label && (
+                      <motion.span
+                        layoutId="nav-hover"
+                        className="absolute inset-0"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ type: 'spring', bounce: 0.15, duration: reduce ? 0 : 0.4 }}
+                      >
+                        <GlassPill />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <span className="relative">{label}</span>
+                </a>
+              ))}
+            </motion.div>
+            {/* Phones: the logo stays at the left in every view, a burger at the right instead of the
+                links; the burger opens them full screen. */}
+            <a
+              href="/"
+              className="absolute top-1/2 left-[clamp(20px,6.67vw,96px)] -translate-y-1/2 text-[24px] leading-none tracking-[-0.03em] sm:hidden"
+              style={{ fontFamily: SERIF, color: light ? ink : '#fafafa' }}
+            >
+              bruno.
+            </a>
+            <button
+              type="button"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              aria-controls="globe-menu"
+              onClick={() => setMenuOpen((o) => !o)}
+              className="absolute top-[20px] right-3 grid size-11 place-items-center rounded-full sm:hidden"
+            >
+              <span aria-hidden className="relative block h-[12px] w-[20px]">
+                <span
+                  className={`absolute left-0 h-[1.5px] w-full rounded-full bg-[#fafafa] transition-transform duration-300 ${menuOpen ? 'top-[5px] rotate-45' : 'top-0'}`}
+                />
+                <span
+                  className={`absolute left-0 h-[1.5px] w-full rounded-full bg-[#fafafa] transition-transform duration-300 ${menuOpen ? 'top-[5px] -rotate-45' : 'top-[10px]'}`}
+                />
+              </span>
+            </button>
+          </motion.nav>
+
+          <AnimatePresence>
+            {menuOpen && (
+              <motion.div
+                id="globe-menu"
+                className="absolute inset-2 z-20 flex flex-col rounded-[10px] border border-white/10 bg-[#0c0f20]/70 px-4 pt-[84px] pb-6 backdrop-blur-xl sm:hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
+                style={{ fontFamily: SANS }}
+              >
+                {NAV.map(({ label, href, external }, k) => (
+                  <motion.a
+                    key={label}
+                    href={href}
+                    {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+                    onClick={() => setMenuOpen(false)}
+                    className="flex h-14 items-center rounded-[10px] px-3 text-[28px] font-medium tracking-[-0.02em] text-[#fafafa] active:bg-white/10"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: reduce ? 0 : 0.35, delay: reduce ? 0 : 0.05 + k * 0.04, ease: EASE }}
+                  >
+                    {label}
+                  </motion.a>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <motion.h1
+            {...intro(0.6)}
+            className="pointer-events-none relative z-10 mx-auto mt-[clamp(128px,18.3vh,280px)] max-w-[calc(17.75em+48px)] px-6 text-center text-[clamp(28px,2.78vw,40px)] min-[1600px]:text-[min(3.4vw,4.9vh)] leading-[1.2] font-normal tracking-[-0.02em]"
+            style={{ fontFamily: SERIF, color: ink }}
+          >
+            I’m Bruno, I’ve been designing products for companies across the globe for 8 years now. Today I
+            also build <span className="whitespace-nowrap">AI-native.</span>
+          </motion.h1>
+
+          {/* The hint breathes in and out, like a game's "press start". On the intro it sits above
+              the globe; in the earth view it comes back at the bottom after a few idle seconds. */}
+          {globeTop !== null && (
+            <motion.p
+              {...intro(0.9)}
+              className="pointer-events-none absolute inset-x-0 z-10 text-center text-[14px] leading-[1.2] tracking-[-0.02em]"
+              style={{ top: globeTop - 40, fontFamily: SANS, color: '#c9c9c9' }}
+            >
+              <Breathe reduce={!!reduce}>Scroll to explore my work</Breathe>
+            </motion.p>
+          )}
+          <AnimatePresence>
+            {idle && (
+              <motion.p
+                key="idle-hint"
+                className="pointer-events-none absolute inset-x-0 bottom-6 z-10 text-center text-[14px] leading-[1.2] tracking-[-0.02em]"
+                style={{ fontFamily: SANS, color: '#c9c9c9' }}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.25 } }}
+                transition={{ duration: reduce ? 0 : 1.2, ease: EASE }}
+              >
+                {/* On the globe, scrolling now leaves it (Next/Previous go place by place). */}
+                <Breathe reduce={!!reduce}>Scroll to continue</Breathe>
+              </motion.p>
+            )}
+          </AnimatePresence>
+
+          <Outro show={outro} footer={step === FOOTER} reduce={!!reduce} />
+          <Footer show={step === FOOTER} launched={launched} onLaunched={() => setLaunched(true)} reduce={!!reduce} onHeight={setFooterH} />
+
+              {/* The docked card (phones): under the whole globe, which sits centred at 53% of the
+              height with a radius of min(40% of the height, 44% of the width) (illo-earth, frame). */}
+          {dock && (
+            <div
+              className="pointer-events-none absolute inset-x-4 z-10 flex justify-center"
+              style={{ top: 'calc(53svh + min(40svh, 44vw) + 20px)', fontFamily: SANS }}
+            >
+              <AnimatePresence mode="wait">
+                {card >= 0 && (
+                  <motion.div
+                    key={card}
+                    className="pointer-events-auto w-full max-w-[440px]"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0, transition: { duration: reduce ? 0 : 0.45, ease: EASE } }}
+                    exit={{ opacity: 0, y: -6, transition: { duration: reduce ? 0 : 0.2, ease: EASE } }}
+                  >
+                    <PinCard place={PLACES[card]} docked />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+
+          {/* On the globe: Previous and Next in the sky either side, to go place by place
+              (scrolling leaves the globe). None before the first place or past the last. */}
+          <AnimatePresence>
+            {page === 'home' && onGlobe(step) && (
+              <motion.div
+                key="place-nav"
+                className="pointer-events-none absolute inset-0 z-20"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.6, delay: reduce ? 0 : 0.4, ease: EASE } }}
+                exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.3, ease: EASE } }}
+                style={{ fontFamily: SANS }}
+              >
+                {step > 1 && (
+                  <PlaceButton side="left" onClick={() => move(-1)} kick={kicks.left} reduce={!!reduce}>
+                    Previous
+                  </PlaceButton>
+                )}
+                {step < OUTRO - 1 && (
+                  <PlaceButton side="right" onClick={() => move(1)} kick={kicks.right} idle={idle} reduce={!!reduce}>
+                    Next
+                  </PlaceButton>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Pins: one per place, only the current one's showing. The outer box sits on the
+              place (moved every frame): a dot marks it, the card sits just to its right. */}
+          {PLACES.map((place, i) => (
+            <div
+              key={i}
+              ref={(el) => void (pins.current[i] = el)}
+              className="pointer-events-none absolute top-0 left-0 z-10"
+              style={{ opacity: 0 }}
+              aria-hidden={card !== i}
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={card === i ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 8, scale: 0.96 }}
+                transition={{ duration: reduce ? 0 : card === i ? 0.5 : 0.25, ease: EASE }}
+                style={{ transformOrigin: 'left center' }}
+              >
+                <span className="absolute -top-[5px] -left-[5px] size-[10px] rounded-full bg-white shadow-[0_0_0_1px_#2d9cdb]" />
+                <span className="absolute -top-[5px] -left-[5px] size-[10px] animate-ping rounded-full bg-[#fafafa]/60 motion-reduce:hidden" />
+                {/* Landing: a ring flashes out from the pin, like a checkpoint reached. */}
+                {card === i && !reduce && (
+                  <motion.span
+                    className="absolute -top-[5px] -left-[5px] size-[10px] rounded-full border-2 border-white"
+                    initial={{ scale: 0.6, opacity: 1 }}
+                    animate={{ scale: 5, opacity: 0 }}
+                    transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }}
+                  />
+                )}
+                {/* On phones (on the globe) the card sits under the globe instead: below. */}
+                {dock ? null : cardLook === 'now' ? <PinCard place={place} /> : <PinCardAlt place={place} look={cardLook} />}
+              </motion.div>
+            </div>
+          ))}
+
+          <AnimatePresence>
+            {page === 'work' && <WorkPage key="work" reduce={reduce} picked={caseView?.slug ?? null} onOpen={openCase} />}
+            {page === 'resume' && <ResumePage key="resume" reduce={!!reduce} nav={<PillNav current="Resume" />} />}
+          </AnimatePresence>
+          {page === 'work' && caseView && (() => {
+            const p = FEATURED.find((x) => x.slug === caseView.slug)
+            return (
+              p && (
+                <CasePage
+                  key={p.slug}
+                  project={p}
+                  phase={caseView.phase}
+                  from={caseView.from}
+                  cardRect={() => {
+                    const el = document.querySelector(`[data-work-cover="${p.slug}"]`)
+                    return el ? rectOf(el) : null
+                  }}
+                  onOpened={() => setCaseView((v) => v && { ...v, phase: 'open' })}
+                  onClosed={() => {
+                    openedHere.current = false
+                    setCaseView(null)
+                  }}
+                  onBack={closeCase}
+                  onNext={(slug) => location.replace(`#work/${slug}`)}
+                  reduce={reduce}
+                />
+              )
+            )
+          })()}
+          {/* The curtain between pages: above everything, white, with a soft shadow under its edge so it
+              still reads lifting off the white Work page. */}
+          <motion.div
+            aria-hidden
+            className="pointer-events-none fixed inset-0 z-[60] bg-white shadow-[0_18px_48px_rgba(12,15,32,0.22)]"
+            style={{ y: curtainY }}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The floating glass bar at the top of Work and Resume: logo, links (the current one dark), Contact me. */
+function PillNav({ current }: { current: string }) {
+  return (
+        <header className="sticky top-0 z-10 flex justify-center px-4 pt-4">
+          <nav
+            aria-label="Main"
+            // Apple-style glass: a thin see-through white, the page blurred and saturated behind it, a bright
+            // hairline on top and a soft shadow under it.
+            className="flex h-14 items-center gap-[clamp(4px,1vw,14px)] rounded-full border border-white/70 bg-white/55 pr-2 pl-6 text-[15px] shadow-[0_12px_36px_-10px_rgba(12,15,32,0.22),0_1px_3px_rgba(12,15,32,0.06),0_0_0_0.5px_rgba(12,15,32,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl backdrop-saturate-[1.8]"
+          >
+            <a href="#" className="pr-[clamp(4px,1vw,14px)] text-[22px] leading-none tracking-[-0.03em]" style={{ fontFamily: SERIF }}>
+              bruno.
+            </a>
+            {NAV.filter((l) => l.label !== 'Contact me').map(({ label, href, external }) => (
+              <a
+                key={label}
+                href={href}
+                {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+                aria-current={label === current ? 'page' : undefined}
+                className={`flex h-10 items-center rounded-full px-4 whitespace-nowrap transition-colors duration-200 hover:bg-[#0c0f20]/[0.06] ${label === current ? 'font-medium text-[#0c0f20]' : 'text-[#5b6070] max-sm:hidden'}`}
+              >
+                {label}
+              </a>
+            ))}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="ml-[clamp(4px,1vw,14px)] flex h-10 items-center rounded-full bg-[#0c0f20] px-5 font-medium whitespace-nowrap text-white transition-colors hover:bg-[#1d2346]"
+            >
+              Contact me
+            </a>
+          </nav>
+        </header>
+  )
+}
+
+/**
+ * Work: the featured projects as cards, two to a row, on a white page of its own over the globe. A
+ * floating bar sits centred at the top (logo · links · a Contact button, raised on a soft shadow) and
+ * stays as the page scrolls. The title and the cards come up one after another as the curtain lifts.
+ */
+function WorkPage({ reduce, picked, onOpen }: { reduce: boolean; picked: string | null; onOpen: (slug: string, from: Rect) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => ref.current?.focus({ preventScroll: true }), [])
+  const rise = (k: number) => ({
+    initial: { opacity: 0, y: reduce ? 0 : 40 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: reduce ? 0 : 1.1, delay: reduce ? 0 : 0.55 + k * 0.08, ease: EASE },
+  })
+  return (
+    <motion.div
+      ref={ref}
+      tabIndex={-1}
+      className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white text-[#0c0f20] outline-none"
+      style={{ fontFamily: SANS }}
+      exit={{ opacity: 1 }} // it goes behind the curtain, not before
+      transition={{ duration: 0 }}
+    >
+      <PillNav current="Work" />
+
+      <div className="mx-auto w-full px-[clamp(20px,4vw,64px)]" style={{ maxWidth: WORK_WIDTH }}>
+        <motion.div {...rise(0)} className="mt-[clamp(56px,11vh,128px)] text-center">
+          <h1 className="text-[clamp(48px,6.4vw,104px)] leading-none tracking-[-0.02em]" style={{ fontFamily: SERIF }}>
+            Selected work
+          </h1>
+          <p className="mx-auto mt-5 max-w-[40em] text-balance text-[clamp(16px,1.3vw,19px)] leading-[1.45] text-[#5b6070]">
+            A few projects for companies across the world and personal experiments
+          </p>
+        </motion.div>
+
+        {/* Two columns, three rows (one column on phones). */}
+        <ul className="mt-[clamp(48px,8vh,96px)] grid gap-x-[clamp(20px,2.5vw,40px)] gap-y-[clamp(40px,5vw,64px)] pb-[clamp(80px,14vh,160px)] md:grid-cols-2">
+          {FEATURED.slice(0, 6).map((p, i) => (
+            <motion.li key={p.slug} {...rise(1 + i)}>
+              <WorkCard project={p} picked={picked === p.slug} onOpen={onOpen} />
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+    </motion.div>
+  )
+}
+
+/** A project on the Work page: its cover (a video plays while hovered), then the client, year and line. */
+function WorkCard({ project, picked, onOpen }: { project: Project; picked: boolean; onOpen: (slug: string, from: Rect) => void }) {
+  const [hovered, setHovered] = useState(false)
+  const cover = useRef<HTMLDivElement>(null)
+  // While its case study is open, the cover is up on that page: the one here hides.
+  // Every card opens: its cover grows into the project's page (the case study, where one is written;
+  // otherwise its title, tags and cover). Cmd/ctrl-click still opens its address in a new tab.
+  return (
+    <a
+      href={`#work/${project.slug}`}
+      aria-label={`${project.client}: ${project.line}`}
+      onClick={(e) => {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+        e.preventDefault()
+        if (cover.current) onOpen(project.slug, rectOf(cover.current))
+      }}
+      className="group/card block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#2d9cdb]/60 focus-visible:ring-offset-4"
+      onPointerEnter={(e: React.PointerEvent) => e.pointerType === 'mouse' && setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      <div
+        ref={cover}
+        data-work-cover={project.slug}
+        className={`relative aspect-[786/484] overflow-hidden rounded-xl border border-[#0c0f20]/[0.08] bg-[#f3f4f7] transition-shadow duration-500 group-hover/card:shadow-[0_18px_40px_-16px_rgba(12,15,32,0.28)]`}
+        // Inline, so the case page can show it again for its cross-fade before it lets go.
+        style={{ visibility: picked ? 'hidden' : undefined }}
+      >
+        {project.media.kind === 'soon' ? (
+          // The shared "Coming soon" panel is for the dark site: a light one here.
+          <div className="grid size-full place-items-center">
+            <span className="text-[clamp(20px,2vw,28px)] text-[#5b6070] transition-transform duration-[1.4s] ease-[cubic-bezier(.2,.7,.2,1)] group-hover/card:scale-[1.03]" style={{ fontFamily: SERIF }}>
+              Coming soon
+            </span>
+          </div>
+        ) : (
+          <CardMedia media={project.media} label={project.client} active hovered={hovered} />
+        )}
+      </div>
+      <div className="mt-4 flex items-baseline justify-between gap-6">
+        <h2 className="text-[clamp(22px,1.8vw,26px)] leading-tight" style={{ fontFamily: SERIF }}>
+          {project.client}
+        </h2>
+        {project.year && <span className="shrink-0 text-[14px] text-[#5b6070] tabular-nums">{project.year}</span>}
+      </div>
+      <p className="mt-1.5 flex items-center gap-2 text-[clamp(16px,1.25vw,18px)] font-medium text-[#3f4454]">
+        {project.line}
+        {/* A small arrow that nudges up and right on hover. */}
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden className="shrink-0 transition-transform duration-300 group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5">
+          <path d="M3 9L9 3M9 3H4M9 3V8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </p>
+    </a>
+  )
+}
+
+/** The last step: the About text from the live site (section 3), in this page's serif. */
+function Outro({ show, footer, reduce }: { show: boolean; footer: boolean; reduce: boolean }) {
+  // With the footer up the text scrolls away past the top bar (its top fading under it: the mask).
+  const block = useRef<HTMLDivElement>(null)
+  const lifted = footer ? { opacity: 0, y: -(window.innerHeight * 0.55) } : null
+  // The text simply fades in (the word-by-word fill of the live site was too busy here).
+  const words = ABOUT_F[0]
+    .map((seg) => seg.t)
+    .join('')
+    .replace(/\n/g, ' \n ')
+    .split(' ')
+    .filter(Boolean)
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-10"
+      style={footer ? { maskImage: 'linear-gradient(to bottom, transparent 40px, black 140px)' } : undefined}
+    >
+    <AnimatePresence>
+      {show && (
+        <motion.section
+          key="outro"
+          aria-label="About"
+          className="absolute inset-0 flex flex-col items-center justify-center px-6"
+          initial={{ opacity: 0, y: 0 }}
+          // It fades in; on to the footer it moves up and out; back to the places it sinks away.
+          animate={
+            lifted
+              ? { ...lifted, transition: { duration: reduce ? 0 : 0.9, ease: EASE } }
+              : { opacity: 1, y: 0, transition: { duration: reduce ? 0 : 1.4, delay: reduce ? 0 : 0.45, ease: 'easeOut' } }
+          }
+          exit={{ opacity: 0, y: 60, transition: { duration: reduce ? 0 : 0.6, ease: EASE } }}
+        >
+          {/* Lifted away for the footer it is invisible but over the top bar: no clicks then. */}
+          <div ref={block} className={`flex w-full flex-col items-center ${footer ? '' : 'pointer-events-auto'}`}>
+          <p
+            style={{ fontFamily: DISPLAY, maxWidth: ABOUT_WIDTH }}
+            className="w-full text-left text-[clamp(21px,2vw,30px)] font-medium leading-[1.45] tracking-[-0.015em] text-[#fafafa] [text-wrap:pretty]"
+            
+          >
+            {words.map((word, i) =>
+              word === '\n' ? (
+                <span key={i} aria-hidden className="block h-[0.8em]" />
+              ) : (
+                <span key={i}>
+                  {i > 0 && words[i - 1] !== '\n' && ' '}
+                  {word}
+                </span>
+              ),
+            )}
+          </p>
+          <div className="mt-10 flex w-full" style={{ maxWidth: ABOUT_WIDTH }}>
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="group/rocket flex h-12 items-center gap-2 rounded-[10px] border-[1.5px] border-white/35 px-6 text-[17px] font-medium text-[#fafafa] transition-colors hover:bg-white/10"
+              style={{ fontFamily: SANS }}
+            >
+              Get in touch
+              {/* On hover the rocket trembles, as if about to launch (index.css, rocket-tremble). */}
+              <Rocket
+                className="size-[18px] group-hover/rocket:animate-[rocket-tremble_0.32s_ease-in-out_infinite] motion-reduce:animate-none"
+                strokeWidth={1.75}
+                aria-hidden
+              />
+            </a>
+          </div>
+          </div>
+        </motion.section>
+      )}
+    </AnimatePresence>
+    </div>
+  )
+}
+
+/**
+ * The footer, one scroll past the About text: it comes up from the bottom edge (the About text moves
+ * up above it). Centred, the invitation in Marcellus ("Want to build something?" and a "Let’s talk"
+ * email link); under it four columns: the logo and credit, then the site's pages, socials, contact.
+ */
+function Footer({
+  show,
+  launched,
+  onLaunched,
+  reduce,
+  onHeight,
+}: {
+  show: boolean
+  /** The rocket has (nearly) crossed: the text comes up (and the page brings the planet in). */
+  launched: boolean
+  onLaunched: () => void
+  reduce: boolean
+  onHeight: (h: number) => void
+}) {
+  const ref = useRef<HTMLDivElement>(null) // the content, bottom padding included
+  const talk = useRef<HTMLAnchorElement>(null) // "Let's talk.": the rocket flies along its line
+  // The rocket's height: the middle of "Let's talk." (offsets ignore transforms).
+  const lane = () => {
+    const c = ref.current
+    const t = talk.current
+    return c && t ? c.offsetTop + t.offsetTop + t.offsetHeight * 0.55 : window.innerHeight * 0.7
+  }
+  // Once the rocket has passed, the text materializes in square pixels, left to right behind it:
+  // a mask of 4px cells, each switching on at its own moment (a random part and a sweep across).
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!launched || !el || reduce) return
+    const CELL = 4
+    const S = 4 // canvas px per cell (the mask is drawn at full size)
+    const cols = Math.ceil(el.offsetWidth / CELL)
+    const rows = Math.ceil(el.offsetHeight / CELL)
+    const canvas = document.createElement('canvas')
+    canvas.width = cols * S
+    canvas.height = rows * S
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const at = Float32Array.from({ length: cols * rows }, (_, i) => Math.random() * 0.45 + ((i % cols) / cols) * 0.55)
+    const mask = (url: string) => Object.assign(el.style, { maskImage: url, WebkitMaskImage: url })
+    Object.assign(el.style, { maskSize: '100% 100%', WebkitMaskSize: '100% 100%', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat' })
+    const draw = (p: number) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#000'
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (at[y * cols + x] < p) ctx.fillRect(x * S, y * S, S, S)
+      mask(`url(${canvas.toDataURL()})`)
+    }
+    draw(0) // before the first paint: nothing shows yet
+    // Stepped (24 states over 1.5s), not every frame: each state encodes the mask as a PNG, which is
+    // costly at this size, and a pixel build-up reads well in steps anyway.
+    let last = -1
+    const run = animate(0, 1, {
+      duration: 1.5,
+      ease: 'linear',
+      onUpdate: (v) => {
+        const k = Math.ceil(v * 24)
+        if (k !== last) draw((last = k) / 24 + 0.001)
+      },
+      onComplete: () => mask(''),
+    })
+    return () => {
+      run.stop()
+      mask('')
+    }
+  }, [launched, reduce])
+  useEffect(() => {
+    const el = ref.current
+    if (!show || !el) return
+    const ro = new ResizeObserver(() => onHeight(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [show, onHeight])
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.footer
+          key="footer"
+          aria-label="Contact"
+          // The whole screen, its content at the bottom: the About text has scrolled away, and the
+          // planet floats in the sky above.
+          // Only its content takes the pointer: the full-screen layer would cover the top bar.
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end px-[clamp(20px,6.67vw,96px)]"
+          style={{ fontFamily: SANS }}
+          exit={{ opacity: 0, y: 120, transition: { duration: reduce ? 0 : 0.5, ease: EASE } }}
+        >
+          {/* First a rocket crosses the sky from left to right, leaving a trail; as it leaves, the
+              planet slides in and the text comes up. */}
+          <RocketFlight reduce={reduce} lane={lane} onLaunched={onLaunched} />
+          <div
+            ref={ref}
+            className={`relative mx-auto w-full pb-[clamp(32px,6vh,56px)] ${launched ? 'pointer-events-auto' : ''}`}
+            style={{ maxWidth: FOOTER_WIDTH, opacity: launched ? 1 : 0 }}
+          >
+          <div className="grid gap-y-10 text-[14px] md:grid-cols-[1fr_auto] md:gap-x-10">
+            {/* The invitation, where the logo used to be: the big line is the email link. */}
+            <div style={{ fontFamily: SERIF }}>
+              <h2 className="text-[clamp(20px,1.7vw,26px)] leading-none text-[#fafafa]">Want to build something?</h2>
+              <a
+                ref={talk}
+                href={`mailto:${CONTACT_EMAIL}`}
+                className="mt-4 inline-block text-[clamp(64px,7.8vw,124px)] leading-[1] tracking-[-0.01em] text-[#fafafa] underline decoration-white/0 decoration-1 underline-offset-[10px] transition-colors hover:decoration-white/40"
+              >
+                Let’s talk.
+              </a>
+            </div>
+            {/* The links at the right: Website, Socials and Contact side by side (on phones Contact goes under). */}
+            <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:flex md:gap-x-[clamp(48px,6.4vw,120px)]">
+            {FOOTER_COLUMNS.map((col) => (
+              <nav key={col.title} aria-label={col.title} className={col.title === 'Contact' ? 'col-span-2' : undefined}>
+                <p className="text-[clamp(20px,1.7vw,26px)] leading-none text-[#fafafa]" style={{ fontFamily: SERIF }}>
+                  {col.title}
+                </p>
+                <ul className="mt-5 flex flex-col gap-[clamp(12px,1.1vw,18px)]">
+                  {col.links.map((l) => (
+                    <li key={l.label}>
+                      <a
+                        href={l.href}
+                        {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                        className="text-[clamp(16px,1.25vw,19px)] font-medium text-[#fafafa] transition-opacity hover:opacity-70"
+                      >
+                        {l.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+            </div>
+          </div>
+          {/* The sign-off, small, at the left. */}
+          <p className="mt-[clamp(56px,12vh,120px)] text-[13px] text-[#fafafa]">© Bruno Paradas, 2026</p>
+          </div>
+        </motion.footer>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/**
+ * A rocket crossing the footer's sky once, left to right along a gentle arc: drawn in the globe's
+ * halftone dots (rocket-art.ts, its flame flickering), a trail of dots behind it fading out some
+ * 460px back, everything fading away after.
+ */
+function RocketFlight({ reduce, lane, onLaunched }: { reduce: boolean; lane: () => number; onLaunched: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const route = useRef<SVGPathElement>(null) // the arc, measured once
+  const zig = useRef<SVGPathElement>(null) // the arc with a gentle zig-zag: the rocket's real way
+  const dots = useRef<SVGPathElement>(null)
+  const reveal = useRef<SVGPathElement>(null)
+  const ship = useRef<HTMLCanvasElement>(null)
+  const tail = useRef<SVGLinearGradientElement>(null)
+  const [{ w, h }] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
+  // Along the footer text's line ("Let's talk."), set once the page has laid it out.
+  const [y] = useState(() => h * 0.7)
+  const d = `M -120 ${y + 26} Q ${w * 0.5} ${y - 34} ${w + 160} ${y}`
+  useEffect(() => {
+    const arc = route.current
+    const path = zig.current
+    const canvas = ship.current
+    if (reduce) return void onLaunched()
+    if (!arc || !path || !dots.current || !reveal.current || !canvas || !tail.current) return
+    const ly = lane()
+    arc.setAttribute('d', `M -120 ${ly + 26} Q ${w * 0.5} ${ly - 34} ${w + 160} ${ly}`)
+    // The way it flies: the arc, swaying either side of it (about 12px, three times across).
+    const arcLen = arc.getTotalLength()
+    const pts: string[] = []
+    for (let i = 0; i <= 240; i++) {
+      const k = i / 240
+      const p = arc.getPointAtLength(k * arcLen)
+      const q = arc.getPointAtLength(Math.min(arcLen, k * arcLen + 1))
+      const nx = -(q.y - p.y)
+      const ny = q.x - p.x
+      const n = Math.hypot(nx, ny) || 1
+      const off = 12 * Math.sin(k * Math.PI * 2 * 3)
+      pts.push(`${(p.x + (nx / n) * off).toFixed(1)} ${(p.y + (ny / n) * off).toFixed(1)}`)
+    }
+    const wiggly = `M ${pts.join(' L ')}`
+    ;[path, dots.current, reveal.current].forEach((el) => el.setAttribute('d', wiggly))
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = Math.round(ROCKET_W * dpr)
+    canvas.height = Math.round(ROCKET_H * dpr)
+    const len = path.getTotalLength()
+    Object.assign(reveal.current.style, { strokeDasharray: `${len} ${len}`, strokeDashoffset: `${len}` })
+    const TAIL = 460
+    const t0 = performance.now()
+    let told = false
+    const flight = animate(0, 1, {
+      duration: 2.8,
+      delay: 0.35,
+      ease: [0.4, 0, 0.3, 1],
+      onUpdate: (v) => {
+        // A good way across: the text materializes behind it (and the planet comes in).
+        if (!told && v > 0.42) {
+          told = true
+          onLaunched()
+        }
+        const at = v * len
+        const p = path.getPointAtLength(at)
+        const q = path.getPointAtLength(Math.min(len, at + 6))
+        const angle = (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI
+        canvas.style.transform = `translate(${p.x - ROCKET_PIVOT.x}px, ${p.y - ROCKET_PIVOT.y}px) rotate(${angle}deg)`
+        drawRocket(canvas, (performance.now() - t0) / 1000)
+        if (reveal.current) reveal.current.style.strokeDashoffset = `${len - at}`
+        tail.current?.setAttribute('x1', `${p.x - TAIL}`)
+        tail.current?.setAttribute('x2', `${p.x - 40}`)
+      },
+    })
+    flight.then(() => box.current && animate(box.current, { opacity: 0 }, { duration: 1.2, ease: 'easeOut' }))
+    return () => flight.stop()
+  }, [reduce, d]) // eslint-disable-line react-hooks/exhaustive-deps -- `onLaunched` is called once per flight
+  if (reduce) return null
+  return (
+    <div ref={box} aria-hidden className="pointer-events-none absolute inset-0">
+      <svg className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+        <defs>
+          <linearGradient ref={tail} id="rocket-tail" gradientUnits="userSpaceOnUse" x1={-500} x2={-80} y1={0} y2={0}>
+            <stop offset="0" stopColor="#fafafa" stopOpacity="0" />
+            <stop offset="1" stopColor="#fafafa" stopOpacity="0.9" />
+          </linearGradient>
+          {/* The trail shows only as far as the rocket has flown. */}
+          <mask id="rocket-reveal" maskUnits="userSpaceOnUse" x={-200} y={-200} width={w + 400} height={h + 400}>
+            <path ref={reveal} d={d} fill="none" stroke="#fff" strokeWidth={14} style={{ strokeDasharray: '0 99999' }} />
+          </mask>
+        </defs>
+        <path ref={route} d={d} fill="none" stroke="none" />
+        <path ref={zig} d={d} fill="none" stroke="none" />
+        {/* The trail as a line of dots, like the rest of the illustration: puffs of exhaust. */}
+        <path ref={dots} d={d} fill="none" stroke="url(#rocket-tail)" strokeWidth={3.2} strokeLinecap="round" strokeDasharray="0.01 7" mask="url(#rocket-reveal)" />
+      </svg>
+      {/* The rocket, drawn in halftone dots (rocket-art.ts); placed and turned along the path. */}
+      <canvas
+        ref={ship}
+        className="absolute top-0 left-0"
+        style={{ width: ROCKET_W, height: ROCKET_H, transformOrigin: `${ROCKET_PIVOT.x}px ${ROCKET_PIVOT.y}px`, transform: 'translate(-400px, -400px)' }}
+      />
+    </div>
+  )
+}
+
+/** Fades its text slowly down and back up, over and over (held still with reduced motion). */
+function Breathe({ children, reduce }: { children: React.ReactNode; reduce: boolean }) {
+  return (
+    <motion.span
+      className="inline-block"
+      animate={reduce ? undefined : { opacity: [1, 0.25, 1] }}
+      transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
+    >
+      {children}
+    </motion.span>
+  )
+}
+
+/**
+ * The hover pill behind a top-bar link (Figma 241:5297, an iOS glass tab button): a dark see-through
+ * fill on a blurred backdrop, with a hairline light rim brightest at the sides.
+ */
+function GlassPill() {
+  return (
+    <span aria-hidden className="absolute inset-0 rounded-full backdrop-blur-md">
+      <span
+        className="absolute inset-0 overflow-hidden rounded-full opacity-80"
+        style={{
+          boxShadow: '1.25px 0 0 -0.75px #d0d0d0, -1.25px 0 0 -0.75px #d0d0d0, 0 0 0 0.5px #e8e8e8, 0 8px 15px rgba(0,0,0,0.02)',
+        }}
+      >
+        <span
+          className="absolute inset-0"
+          style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)), linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25))' }}
+        />
+        <span className="absolute inset-0 bg-[rgba(68,68,68,0.6)] mix-blend-plus-lighter" />
+        <span className="absolute inset-0 bg-[rgba(248,248,248,0.2)] mix-blend-luminosity" />
+      </span>
+    </span>
+  )
+}
+
+/** The globe's places are steps 1 to OUTRO - 1 (0 is the intro). */
+const onGlobe = (s: number) => s >= 1 && s < OUTRO
+
+/**
+ * Previous / Next on the globe, like a game's prompt: big white text and a keycap with the arrow
+ * key (phones: a plain arrow), its arrow nudging outward over and over (index.css, place-nudge).
+ * Each press (`kick`, a click or the arrow key) pushes the key down, squashes the button and
+ * bursts a few dots out of it; `idle` (sitting on a place a while) makes Next pulse, "press start".
+ */
+function PlaceButton({
+  side,
+  onClick,
+  kick,
+  idle = false,
+  reduce,
+  children,
+}: {
+  side: 'left' | 'right'
+  onClick: () => void
+  kick: number
+  idle?: boolean
+  reduce: boolean
+  children: React.ReactNode
+}) {
+  const left = side === 'left'
+  const dir = left ? -1 : 1
+  const button = useRef<HTMLButtonElement>(null)
+  const cap = useRef<HTMLSpanElement>(null)
+  // Each press: the button squashes and springs back, the key goes down and comes up (in place, so
+  // focus stays on the button).
+  useEffect(() => {
+    if (!kick || reduce) return
+    if (button.current) animate(button.current, { scale: [0.9, 1] }, { type: 'spring', stiffness: 520, damping: 14 })
+    if (cap.current) animate(cap.current, { y: [2, 0], borderBottomWidth: ['1px', '3px'] }, { duration: 0.22, ease: EASE })
+  }, [kick, reduce])
+  const nudge = (
+    <span aria-hidden className="inline-block animate-[place-nudge_1.4s_ease-in-out_infinite] motion-reduce:animate-none" style={{ '--dir': dir } as React.CSSProperties}>
+      {left ? '←' : '→'}
+    </span>
+  )
+  // The keycap: pressed down for a moment on each kick, blinking white while idle.
+  const key = (
+    <span
+      ref={cap}
+      aria-hidden
+      className={`grid h-[26px] min-w-[26px] place-items-center rounded-[6px] border border-b-[3px] border-white/70 text-[13px] max-md:hidden ${idle ? 'animate-[key-blink_1.6s_ease-in-out_infinite] motion-reduce:animate-none' : ''}`}
+    >
+      {nudge}
+    </span>
+  )
+  return (
+    <button
+      ref={button}
+      type="button"
+      onClick={onClick}
+      className={`pointer-events-auto absolute flex cursor-pointer items-center gap-2.5 py-3 text-[clamp(15px,1.15vw,18px)] leading-none font-medium tracking-[-0.01em] text-white max-md:bottom-[max(28px,env(safe-area-inset-bottom))] md:top-1/2 md:-translate-y-1/2 ${left ? 'left-[clamp(20px,5vw,88px)]' : 'right-[clamp(20px,5vw,88px)]'}`}
+    >
+      {/* The pulse sits on an inner box: the button's own transform is the squash. */}
+      <span className={`flex items-center gap-2.5 ${idle ? 'animate-[place-pulse_1.6s_ease-in-out_infinite] motion-reduce:animate-none' : ''}`}>
+        {left && key}
+        {left && <span className="md:hidden">{nudge}</span>}
+        {children}
+        {!left && <span className="md:hidden">{nudge}</span>}
+        {!left && key}
+      </span>
+      {/* A burst of dots out of the button's arrow end on each press. */}
+      {kick > 0 && !reduce && <Burst key={kick} dir={dir} />}
+    </button>
+  )
+}
+
+/** Eight small dots flying out and fading, from the button's arrow end. */
+function Burst({ dir }: { dir: number }) {
+  return (
+    <span aria-hidden className={`pointer-events-none absolute top-1/2 ${dir > 0 ? 'right-[13px]' : 'left-[13px]'}`}>
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2 + 0.3
+        const r = 20 + (i % 3) * 6
+        return (
+          <motion.span
+            key={i}
+            className="absolute -top-[2.5px] -left-[2.5px] size-[5px] rounded-full bg-white"
+            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+            animate={{ x: Math.cos(a) * r + dir * 10, y: Math.sin(a) * r, opacity: 0, scale: 0.4 }}
+            transition={{ duration: 0.55, ease: [0.2, 0.7, 0.2, 1] }}
+          />
+        )
+      })}
+    </span>
+  )
+}
+
+/** The step past the last place: the globe leaves and the About text shows. */
+const OUTRO = PLACES.length + 1
+const FOOTER = OUTRO + 1
+
+/** The top bar's links, all styled alike. */
+const NAV: { label: string; href: string; external?: boolean }[] = [
+  { label: 'Work', href: '#work' },
+  // About (`#about`, about-page.tsx) is built but held back for launch (Dec 7).
+  { label: 'Resume', href: '#resume' },
+  { label: 'Contact me', href: `mailto:${CONTACT_EMAIL}` },
+]
+
+/** The footer's columns after the logo. GitHub has no address in the site's data yet (`LINKS`). */
+const FOOTER_COLUMNS = [
+  {
+    title: 'Website',
+    links: [
+      { label: 'Designs', href: '#work' },
+      { label: 'Resume', href: '#resume' },
+    ],
+  },
+  {
+    title: 'Socials',
+    links: [
+      { label: 'LinkedIn', href: LINKS.linkedin },
+      { label: 'GitHub', href: '#' },
+      { label: 'Dribbble', href: LINKS.dribbble },
+    ],
+  },
+  { title: 'Contact', links: [{ label: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` }] },
+]
+/** The top bar's height, px: the About text keeps clear of it. */
+const TOP_BAR = 64
+/**
+ * The width of the whole earth in the full view (its diameter in the focus framing: a radius of 0.4
+ * of the window's height, at most 0.44 of its width): the top bar, the About text and the footer
+ * share it, so everything lines up on one centred column. On smaller screens (up to ~1300px wide)
+ * the column opens out to 60% of the width, at most 768px, so its side margins are a bit narrower.
+ */
+const EARTH_WIDTH = 'min(max(80svh, min(60vw, 768px)), 88vw, 100%)'
+/** The About text: a little narrower than the column, so its bigger lines stay short. */
+const ABOUT_WIDTH = `calc(${EARTH_WIDTH} * 0.84)`
+type Page = 'home' | 'work' | 'resume'
+/** Where the address points: the globe, Work, a project's case study over Work (`#work/<slug>`), or the Resume (`#resume`). */
+function parseHash(): { page: Page; slug: string | null } {
+  if (location.hash === '#resume') return { page: 'resume', slug: null }
+  const m = location.hash.match(/^#work(?:\/([\w-]+))?$/)
+  if (!m) return { page: 'home', slug: null }
+  return { page: 'work', slug: m[1] && FEATURED.some((p) => p.slug === m[1]) ? m[1] : null }
+}
+
+/** The Work page: wide enough for two big cards side by side. */
+const WORK_WIDTH = '1600px'
+/** The footer: a little wider than the column, so its three link groups fit side by side. */
+const FOOTER_WIDTH = `min(calc(${EARTH_WIDTH} + 320px), 100%)`
+
+const COUNTRY_NAME: Record<Country, string> = { br: 'Brazil', us: 'United States', co: 'Colombia', pl: 'Poland', gb: 'United Kingdom' }
+
+/**
+ * A pin's card (Figma 238:5248): a picture tile (Bruno's avatar, or the company's logo) and, 8–10px
+ * to its right, a white card. Company cards: flag of the HQ's country, role, "City, years.", View.
+ */
+function PinCard({ place, docked = false }: { place: Place; docked?: boolean }) {
+  // Docked (phones): a full-width row under the globe, its text free to wrap, instead of beside the pin.
+  const row = docked
+    ? 'flex w-full items-center [&>div:last-child]:min-w-0 [&>div:last-child]:flex-1'
+    : 'absolute top-0 left-[16px] flex w-max -translate-y-1/2 items-center whitespace-nowrap'
+  // A soft white stroke round each box, then the drop shadow.
+  const shadow = 'shadow-[0_0_0_4px_rgba(255,255,255,0.16),0_8px_24px_rgba(0,0,0,0.25)]'
+  const tile = `relative size-[52px] shrink-0 overflow-hidden rounded-[10px] bg-gradient-to-b from-[#f1f4f5] to-[#ecf1f3] ${shadow}`
+  const card = `flex items-center rounded-[10px] bg-white px-[14px] py-3 ${shadow}`
+  const title = 'text-[14px] leading-[17px] font-medium tracking-[-0.02em] text-[#09090b]'
+  const sub = 'text-[12px] leading-[14px] tracking-[-0.02em] text-[#3f3f46]'
+  if (place.kind === 'home')
+    return (
+      <div className={`${row} gap-1.5`} style={{ fontFamily: SANS }}>
+        <div className={tile}>
+          <img src="/globe/avatar.png" alt="" className="absolute top-[3.18px] left-[5.41px] h-[48.82px] w-[41.12px]" />
+        </div>
+        <div className={`${card} flex-col items-start gap-[3px]`}>
+          <span className={title}>Bruno Paradas</span>
+          <span className={sub}>Senior Product Designer & Design Engineer</span>
+        </div>
+      </div>
+    )
+  const { job, label, country, logo, freelance } = place
+  return (
+    <div className={`${row} gap-1.5`} style={{ fontFamily: SANS }}>
+      <div className={`${tile} grid place-items-center ${place.logoScale ? 'bg-none bg-white' : ''}`}>
+        {logo ? (
+          <img
+            src={logo}
+            alt={job.company}
+            className="size-full bg-white object-cover"
+            style={place.logoScale ? { transform: `scale(${place.logoScale})` } : undefined}
+          />
+        ) : (
+          <span className="text-[16px] font-medium text-[#3f3f46]" aria-label={job.company}>
+            {job.company.slice(0, 2)}
+          </span>
+        )}
+      </div>
+      <div className={`${card} gap-3`}>
+        <img
+          src={`/globe/flags/${country}.svg`}
+          alt={COUNTRY_NAME[country]}
+          className="h-[16px] w-[22px] rounded-[2px] outline outline-1 -outline-offset-1 outline-black/10"
+        />
+        <div className="flex flex-col gap-[3px]">
+          <span className={title}>
+            {job.company}
+            {freelance && <span className="ml-1.5 font-normal text-[#71717a]">freelance</span>}
+          </span>
+          {/* Role (without "freelance"/"contractor"), the place and the year it started. */}
+          <span className={sub}>
+            {job.role.replace(/, (freelance|contractor)$/, '')}, {label},{' '}
+            {job.period.split(' — ')[0]}
+          </span>
+        </div>
+        <span className="pl-1 text-[12px] leading-[14px] font-medium tracking-[-0.02em] text-[#2d9cdb]">View</span>
+      </div>
+    </div>
+  )
+}

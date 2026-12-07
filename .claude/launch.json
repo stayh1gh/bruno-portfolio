@@ -39,6 +39,21 @@
         "--strictPort"
       ],
       "port": 4191
+    },
+    {
+      "name": "portfolio-globe",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4220",
+        "--strictPort"
+      ],
+      "port": 4220
     }
   ]
 }
