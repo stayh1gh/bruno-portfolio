@@ -104,11 +104,15 @@ export class Planet {
     this.layout()
   }
 
-  show(on: boolean, now: number) {
+  /** `instant`: straight there (or gone), no slide. */
+  show(on: boolean, now: number, instant = false) {
     const to = on ? 1 : 0
-    if (this.slide.to === to) return
+    if (this.slide.to === to && (!instant || this.slide.t === to)) return
     this.slide = { t: this.slide.t, from: this.slide.t, to, start: now }
-    if (this.reduce) this.slide.t = to
+    if (this.reduce || instant) {
+      this.slide.t = to
+      this.layout() // update() only lays it out while it slides
+    }
   }
 
   get visible() {

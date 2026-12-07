@@ -260,6 +260,11 @@ export type IlloEarthOptions = {
    * (1 = straight at us, 0 = on the edge, below 0 = round the back).
    */
   onPin?: (index: number, x: number, y: number, facing: number) => void
+  /**
+   * While the globe leaves (`leave`): just under its bottom edge (px from the top of the screen), so
+   * the next section can ride up right behind it; `t` is how far it has gone (0 in view, 1 gone).
+   */
+  onAway?: (under: number, t: number) => void
   /** For presets with the real sun: the moment to light (default: now, kept current). */
   time?: Date
   /** Turn the globe by dragging (default true). Off when the page moves it (`travel`). */
@@ -982,16 +987,18 @@ export class IlloEarth {
     const centreY = placedY - this.away.t * (placedY + radius * 1.15)
     frameAt(this.camera, w, h, radius, centreY)
     this.opts.onLayout?.(heroY - heroRadius)
+    // At the end of the rise this is 0: the section behind it lands at the top of the screen.
+    this.opts.onAway?.(centreY + radius * 1.15, this.away.t)
   }
 
   /**
    * Bring the footer's small planet in from the right edge (`on`), or send it back out. `spot`:
    * where it sits, its centre in px from the top left and its radius in px.
    */
-  setPlanet(on: boolean, spot?: { x: number; y: number; r: number }) {
+  setPlanet(on: boolean, spot?: { x: number; y: number; r: number }, instant = false) {
     if (!this.planet) return
     if (spot) this.planet.place(spot.x, spot.y, spot.r)
-    this.planet.show(on, this.clock.elapsedTime)
+    this.planet.show(on, this.clock.elapsedTime, instant)
   }
 
   /** Send the globe up and off the screen (`true`), or bring it back; the sky and stars stay. */
@@ -999,7 +1006,10 @@ export class IlloEarth {
     const to = out ? 1 : 0
     if (this.away.to === to) return
     this.away = { t: this.away.t, from: this.away.t, to, start: this.clock.elapsedTime }
-    if (this.reduce) this.away.t = to
+    if (this.reduce) {
+      this.away.t = to
+      this.frame(this.size.w, this.size.h)
+    }
   }
 
   private rise() {

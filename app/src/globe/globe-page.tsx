@@ -11,6 +11,8 @@ import { CARD_STYLES, PinCardAlt, type CardStyle } from './pin-cards'
 import { drawRocket, ROCKET_H, ROCKET_PIVOT, ROCKET_W } from './rocket-art'
 import { CasePage, rectOf, type CasePhase, type Rect } from './case-page'
 import { downloadResume, ResumePage } from './resume-page'
+import { HOME_WORK_WIDTH, WorkGrid } from './work-section'
+import { DesignsPage } from './designs-page'
 
 /**
  * The globe portfolio's hero, as Bruno designed it in Figma ("Globe hero / C · Flat", node
@@ -59,7 +61,6 @@ export function GlobePage() {
   const time = at && !Number.isNaN(Date.parse(at)) ? new Date(at) : undefined
   const [ready, setReady] = useState(false)
   const [globeTop, setGlobeTop] = useState<number | null>(null)
-  const [hovered, setHovered] = useState<string | null>(null) // the top-bar link under the pointer
   const [menuOpen, setMenuOpen] = useState(false) // the phone menu
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   useEffect(() => {
@@ -68,9 +69,8 @@ export function GlobePage() {
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
   }, [])
-  const [footerH, setFooterH] = useState(0)
-  // The footer comes in after its rocket has crossed the sky: then the planet and the text show.
-  const [launched, setLaunched] = useState(false) // the footer content's height, for placing the planet above it
+  // The footer comes in after its rocket has crossed the sky: then its text shows.
+  const [launched, setLaunched] = useState(false)
 
   // The phone menu closes on Escape and on a tap outside it.
   useEffect(() => {
@@ -105,8 +105,10 @@ export function GlobePage() {
   )
   const caseRef = useRef(caseView)
   caseRef.current = caseView
-  const caseFrom = useRef<Rect | null>(null) // the clicked card's cover, set just before the address changes
   const openedHere = useRef(false) // opened by a click here, so "Back to work" can step back in history
+  const caseFrom = useRef<Rect | null>(null) // the clicked card's cover, set just before the address changes
+  // A card in the Work section opens its project: the cover flies out of the card to its place on
+  // the project's page and the page opens around it (case-page.tsx); back flies it home again.
   const openCase = (slug: string, from: Rect) => {
     caseFrom.current = from
     openedHere.current = true
@@ -144,24 +146,55 @@ export function GlobePage() {
     const onHash = () => {
       const next = parseHash()
       const open = caseRef.current
+      // Opened from a card (the home section's or the Work page's): no curtain, the cover flies into
+      // the project's page.
+      if (next.slug && caseFrom.current && (pageRef.current === 'home' || pageRef.current === 'work')) {
+        const from = caseFrom.current
+        caseFrom.current = null
+        if (pageRef.current === 'home') setPage('case')
+        setCaseView({ slug: next.slug, phase: 'opening', from })
+        return
+      }
+      caseFrom.current = null
+      // Back from an open project to where it was opened: the cover flies back into its card.
+      if (
+        open?.phase === 'open' &&
+        !next.slug &&
+        ((next.page === 'home' && pageRef.current === 'case' && target.current === WORK) || (next.page === 'work' && pageRef.current === 'work'))
+      ) {
+        setCaseView({ ...open, phase: 'closing' })
+        return
+      }
       if (next.page !== pageRef.current)
         return swap(() => {
           setPage(next.page)
           setCaseView(next.slug ? { slug: next.slug, phase: 'opening', from: null } : null)
         })
-      if (next.page !== 'work') return
-      // On Work: a card opens its case study, leaving it flies it back, the next project swaps under the curtain.
-      if (next.slug && !open) {
-        setCaseView({ slug: next.slug, phase: 'opening', from: caseFrom.current })
-        caseFrom.current = null
-      } else if (!next.slug && open && open.phase !== 'closing') setCaseView({ ...open, phase: 'closing' })
-      else if (next.slug && open && next.slug !== open.slug)
+      // From one project to the next: swapped under the curtain.
+      if (next.page === 'work' && next.slug && open && next.slug !== open.slug)
         swap(() => setCaseView({ slug: next.slug!, phase: 'opening', from: null }))
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [reduce, curtain])
   const pins = useRef<(HTMLDivElement | null)[]>([])
+  // The Work section rides up right under the globe as it leaves (the globe reports its bottom edge
+  // every frame of the rise: `onAway`). Its cards deal in once it has nearly landed (`workPlay`), and
+  // again each time it comes back up from the globe.
+  const workSlide = useRef<HTMLDivElement>(null)
+  const [workPlay, setWorkPlay] = useState(false)
+  const workUnder = useRef(0) // where the Work section's top is now (0 once it has landed)
+  const onAway = useRef((under: number, t: number) => {
+    const el = workSlide.current
+    if (!el) return
+    workUnder.current = Math.max(0, under)
+    el.style.transform = `translateY(${workUnder.current}px)`
+    el.style.visibility = t > 0 ? 'visible' : 'hidden'
+    // The planet rides with the section (it's drawn with the globe, so it's moved here).
+    placePlanet.current(t > 0 && pageRef.current === 'home' && target.current <= WORK)
+    if (t === 0) setWorkPlay(false)
+    else if (under < window.innerHeight * 0.45) setWorkPlay(true)
+  })
   // While Work or the Resume covers the globe (they swap behind the curtain), it stops drawing.
   useEffect(() => earthRef.current?.setPaused(page !== 'home'), [page])
   const earthRef = useRef<IlloEarth | null>(null)
@@ -213,6 +246,7 @@ export function GlobePage() {
           onLayout: setGlobeTop,
           pins: pinned,
           onPin: bare ? undefined : onPin,
+          onAway: bare ? undefined : (under, t) => onAway.current(under, t),
         })
       : null
     earthRef.current = illo
@@ -248,8 +282,15 @@ export function GlobePage() {
     // into or out of the globe (scrolling) it goes straight there.
     setStep(onGlobe(at) && onGlobe(to) ? at + Math.sign(to - at) : to)
   }
-  // The place the visitor was last at: scrolling back up from the About text returns there.
+  // The place the visitor was last at: scrolling back up from Work returns there.
   const lastPlace = useRef(1)
+  // The Work section's scrolling box (it scrolls inside; the rest of this page steps).
+  const workScroll = useRef<HTMLDivElement>(null)
+  // Back up from the About text, Work opens at its bottom (the last row of cards).
+  useLayoutEffect(() => {
+    const el = workScroll.current
+    if (step === WORK && el && leftStep.current > WORK) el.scrollTop = el.scrollHeight
+  }, [step])
   const moveRef = useRef((_: number) => {})
   // Presses of Previous / Next (clicks or arrow keys), for their press animation.
   const [kicks, setKicks] = useState({ left: 0, right: 0 })
@@ -257,7 +298,7 @@ export function GlobePage() {
   const move = (dir: number) => {
     setKicks((k) => (dir < 0 ? { ...k, left: k.left + 1 } : { ...k, right: k.right + 1 }))
     const from = onGlobe(target.current) ? target.current : lastPlace.current
-    target.current = Math.min(OUTRO - 1, Math.max(1, from + dir))
+    target.current = Math.min(WORK - 1, Math.max(1, from + dir))
     pump.current()
   }
   moveRef.current = move
@@ -275,15 +316,15 @@ export function GlobePage() {
     const left = leftStep.current
     leftStep.current = step
     if (onGlobe(step)) lastPlace.current = step
-    // The outro and the footer (past the last place): the globe stays put while it leaves the screen.
-    earth.leave(step >= OUTRO)
-    if (step >= OUTRO) {
+    // Work, the outro and the footer (past the last place): the globe stays put while it leaves the screen.
+    earth.leave(step >= WORK)
+    if (step >= WORK) {
       setCard(-1)
       return settle()
     }
     const here = step === 0 ? 0 : step - 1
-    // Back from the outro: the globe is already there, only its card comes back.
-    if (left === OUTRO) {
+    // Back from Work: the globe is already there, only its card comes back.
+    if (left >= WORK) {
       setCard(here)
       return settle()
     }
@@ -309,19 +350,28 @@ export function GlobePage() {
     )
   }, [step, ready, bare, look]) // eslint-disable-line react-hooks/exhaustive-deps -- `settle` reads refs only
 
-  // The footer view's small planet: in the open sky between the top bar and the footer's content,
-  // on the right. Phones have no room for it.
-  useEffect(() => {
+  // The Work section's small planet: far out at the right, past the grid's right edge
+  // (work-section.tsx's column: HOME_WORK_WIDTH at most, its padding), halfway down. It's part
+  // of the section: it rides up and down with it, no animation of its own, and goes when it does;
+  // the cards scroll over it. Phones have no room for it.
+  const placePlanet = useRef((_on: boolean) => {})
+  placePlanet.current = (on: boolean) => {
     const earth = earthRef.current
-    if (!earth || !ready || bare) return
+    if (!earth || bare) return
     const W = window.innerWidth
     const H = window.innerHeight
-    const on = step === FOOTER && launched && W >= 640 && footerH > 0
-    if (!on) return earth.setPlanet(false)
-    const contentTop = H - footerH // where the footer's content starts
-    const r = Math.min(Math.min(W, H) * 0.09, (contentTop - TOP_BAR) * 0.3)
-    earth.setPlanet(true, { x: W * 0.76, y: (TOP_BAR + contentTop) / 2, r })
-  }, [step, footerH, ready, bare, launched])
+    if (!on || W < 640) return earth.setPlanet(false, undefined, true)
+    const clamp = (lo: number, v: number, hi: number) => Math.min(hi, Math.max(lo, v))
+    const pad = clamp(20, W * 0.05, 64)
+    const r = Math.min(56, Math.min(W, H) * 0.05)
+    // Out in the open sky past the grid's right edge, halfway down the window: drifting, a bit lost.
+    const gridRight = (W + Math.min(HOME_WORK_WIDTH, W)) / 2 - pad
+    const x = W - Math.max(r * 1.5, (W - gridRight) * 0.45)
+    earth.setPlanet(true, { x, y: workUnder.current + H * 0.47, r }, true)
+  }
+  useEffect(() => {
+    if (ready) placePlanet.current(page === 'home' && step === WORK)
+  }, [step, page, ready])
   useEffect(() => {
     if (step !== FOOTER) setLaunched(false)
   }, [step])
@@ -330,7 +380,7 @@ export function GlobePage() {
   // wheel events: only the start of a gesture counts.
   useEffect(() => {
     if (bare || !preset) return
-    const last = FOOTER // steps: intro, home, then each job, then the outro (About), then the footer
+    const last = FOOTER // steps: intro, home, then each job, then Work, the outro (About), the footer
     let lastWheel = 0
     let sum = 0
     let armed = false
@@ -340,25 +390,44 @@ export function GlobePage() {
       if (now < lockedUntil) return
       lockedUntil = now + 300
       // Scrolling goes through the sections, not the places: intro → the globe (at the place it was
-      // last at) → About → footer, and back. Next/Previous move between the places.
+      // last at) → Work → About → footer, and back. Next/Previous move between the places.
       const from = target.current
       let to: number
-      if (dir > 0) to = from === 0 ? lastPlace.current : onGlobe(from) ? OUTRO : Math.min(last, from + 1)
-      else to = from === FOOTER ? OUTRO : from === OUTRO ? lastPlace.current : 0
+      if (dir > 0) to = from === 0 ? lastPlace.current : onGlobe(from) ? WORK : Math.min(last, from + 1)
+      else to = from > WORK ? from - 1 : from === WORK ? lastPlace.current : 0
+      stepGesture = gesture
       target.current = to
       pump.current()
     }
     // Only the globe steps; the Work page scrolls as pages do.
     const away = () => pageRef.current !== 'home'
+    // Work scrolls inside its own box: a gesture there scrolls it, and only one that starts with the
+    // grid already at its top (or bottom) steps on, to the globe (or the About text). The gesture that
+    // brought the visitor in doesn't scroll it.
+    let gesture = 0
+    let stepGesture = -1
+    let gestureFree = false
+    const workBox = () => (target.current === WORK && leftStep.current === WORK ? workScroll.current : null)
+    const atEdge = (el: HTMLElement, dir: number) =>
+      dir > 0 ? el.scrollTop + el.clientHeight >= el.scrollHeight - 2 : dir < 0 ? el.scrollTop <= 1 : false
     const onWheel = (e: WheelEvent) => {
       if (away()) return
-      e.preventDefault()
       const now = performance.now()
-      if (now - lastWheel > 220) {
+      const fresh = now - lastWheel > 220
+      lastWheel = now
+      if (fresh) {
+        gesture++
         sum = 0
         armed = true
       }
-      lastWheel = now
+      const el = workBox()
+      if (el) {
+        const dir = Math.sign(e.deltaY)
+        if (fresh) gestureFree = atEdge(el, dir)
+        if (gesture === stepGesture) return e.preventDefault()
+        if (!gestureFree || !atEdge(el, dir)) return // the grid scrolls
+      }
+      e.preventDefault()
       sum += e.deltaY
       if (armed && Math.abs(sum) > 24) {
         armed = false
@@ -366,16 +435,28 @@ export function GlobePage() {
       }
     }
     let touchY = 0
-    const onTouchStart = (e: TouchEvent) => void (touchY = e.touches[0].clientY)
+    let touchEdges = { up: true, down: true }
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0].clientY
+      const el = workBox()
+      touchEdges = el ? { up: atEdge(el, -1), down: atEdge(el, 1) } : { up: true, down: true }
+    }
     const onTouchEnd = (e: TouchEvent) => {
       if (away()) return
       const dy = touchY - e.changedTouches[0].clientY
-      if (Math.abs(dy) > 40) go(Math.sign(dy))
+      if (Math.abs(dy) > 40 && (dy > 0 ? touchEdges.down : touchEdges.up)) go(Math.sign(dy))
+    }
+    // On Work the keys scroll the grid first, then step on from its ends.
+    const keyStep = (dir: number) => {
+      const el = workBox()
+      if (el && !atEdge(el, dir)) el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: 'smooth' })
+      else go(dir)
     }
     const onKey = (e: KeyboardEvent) => {
       if (away()) return
-      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) go(1)
-      else if (['ArrowUp', 'PageUp'].includes(e.key)) go(-1)
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
+      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) keyStep(1)
+      else if (['ArrowUp', 'PageUp'].includes(e.key)) keyStep(-1)
       else if (onGlobe(target.current) && e.key === 'ArrowRight') moveRef.current(1)
       else if (onGlobe(target.current) && e.key === 'ArrowLeft') moveRef.current(-1)
       else return
@@ -409,12 +490,9 @@ export function GlobePage() {
     animate: ready ? { opacity: 1, y: 0 } : undefined,
     transition: { duration: reduce ? 0 : 1.1, delay: reduce ? 0 : delay, ease: EASE },
   })
-  // Exploring the globe (past the intro): the logo goes and the links move to the centre.
-  const docked = step > 0
   const outro = step >= OUTRO
   // Phones, on the globe: the place's card sits under the globe, full width, easier to read.
   const dock = phone && onGlobe(step)
-  const bar = { duration: reduce ? 0 : 0.7, ease: EASE }
   // The intro text: in on arrival, out (upward) once the visitor starts exploring, back at the top.
   const intro = (delay: number) => ({
     initial: { opacity: 0, y: 12 },
@@ -438,68 +516,14 @@ export function GlobePage() {
 
       {!bare && (
         <>
-          {/* The top bar: logo left, links right on the intro; once exploring, the logo fades out and
-              the links slide to the centre (layout animation). */}
+          {/* The top bar: on wider screens the floating pill of Work and the project pages (logo, links,
+              Contact me), centred; Work shows as the current page while the Work section is up. */}
           <motion.nav
             {...fadeIn(0.3)}
             aria-label="Main"
-            className={`absolute inset-x-0 top-0 ${menuOpen ? 'z-30' : 'z-10'} flex h-[84px] items-center ${docked ? 'justify-center' : 'justify-between'}`}
-            // The logo and links line up with the earth's edges (the column the rest of the page uses).
-            style={{ paddingInline: `max(clamp(20px, 6.67vw, 96px), calc((100% - ${EARTH_WIDTH}) / 2))` }}
+            className={`absolute inset-x-0 top-0 ${menuOpen ? 'z-30' : 'z-10'} flex h-[84px] items-center justify-center px-4`}
           >
-            <AnimatePresence mode="popLayout" initial={false}>
-              {!docked && (
-                <motion.a
-                  key="logo"
-                  href="/"
-                  className="hidden text-[24px] leading-none tracking-[-0.03em] sm:block"
-                  style={{ fontFamily: SERIF, color: light ? ink : '#fafafa' }}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={bar}
-                >
-                  bruno.
-                </motion.a>
-              )}
-            </AnimatePresence>
-            {/* Hover (Figma 241:5297): a glass pill behind the link, sliding from link to link. The
-                links carry up to 16px of padding for it, so the row is pulled out as much on the right. */}
-            <motion.div
-              layout="position"
-              transition={bar}
-              className={`hidden items-center text-[16px] sm:flex ${docked ? 'gap-[clamp(8px,1.4vw,20px)]' : 'gap-[3px] -mr-[clamp(6px,1.2vw,16px)]'}`}
-              style={{ fontFamily: SANS }}
-              onMouseLeave={() => setHovered(null)}
-            >
-              {NAV.map(({ label, href, external }) => (
-                <a
-                  key={label}
-                  href={href}
-                  {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-                  onMouseEnter={() => setHovered(label)}
-                  onFocus={() => setHovered(label)}
-                  onBlur={() => setHovered(null)}
-                  className={`relative flex h-11 items-center px-[clamp(6px,1.2vw,16px)] whitespace-nowrap transition-colors duration-200 ${docked ? 'font-medium text-[#fafafa]' : hovered === label ? 'text-[#fafafa]' : 'text-[#a1a1aa]'}`}
-                >
-                  <AnimatePresence>
-                    {hovered === label && (
-                      <motion.span
-                        layoutId="nav-hover"
-                        className="absolute inset-0"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ type: 'spring', bounce: 0.15, duration: reduce ? 0 : 0.4 }}
-                      >
-                        <GlassPill />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                  <span className="relative">{label}</span>
-                </a>
-              ))}
-            </motion.div>
+            <PillBar current={null} dark logoHref="/" className="hidden sm:flex" />
             {/* Phones: the logo stays at the left in every view, a burger at the right instead of the
                 links; the burger opens them full screen. */}
             <a
@@ -594,8 +618,47 @@ export function GlobePage() {
             )}
           </AnimatePresence>
 
+          {/* Work: the projects as a grid of dark tiles over the sky, right under the globe: it rides up
+              behind it (`onAway` moves the outer box), then scrolls in its own box (under
+              the bar). Scrolling out of it, either way, sweeps the cards off to the right. */}
+          <div
+            ref={workSlide}
+            className="absolute inset-0 z-[5]"
+            style={{ visibility: 'hidden' }}
+            inert={page !== 'home' || step !== WORK}
+          >
+            <motion.div
+              ref={workScroll}
+              aria-label="Selected work"
+              role="region"
+              className="h-full overflow-y-auto overscroll-contain [scrollbar-width:none] pt-[clamp(104px,15vh,160px)] [&::-webkit-scrollbar]:hidden pb-[clamp(64px,10vh,120px)]"
+              initial={false}
+              // No scroll bar: the section is moved by the wheel like the rest of this page (a bar
+              // would flash up at the edge as it scrolls in and away).
+              // On to the About text the section scrolls up and away while its cards sweep out to the
+              // right (`leaving`); it fades once they're gone.
+              animate={step > WORK ? { y: '-60%', opacity: 0 } : { y: 0, opacity: 1 }}
+              transition={
+                reduce
+                  ? { duration: 0 }
+                  : step > WORK
+                    ? { y: { duration: 0.9, ease: EASE }, opacity: { duration: 0.4, delay: 0.45, ease: EASE } }
+                    : { duration: 0.9, ease: EASE }
+              }
+            >
+              <WorkGrid
+                onOpen={openCase}
+                picked={page === 'case' ? (caseView?.slug ?? null) : null}
+                reduce={!!reduce}
+                root={workScroll}
+                play={workPlay}
+                leaving={step !== WORK}
+              />
+            </motion.div>
+          </div>
+
           <Outro show={outro} footer={step === FOOTER} reduce={!!reduce} />
-          <Footer show={step === FOOTER} launched={launched} onLaunched={() => setLaunched(true)} reduce={!!reduce} onHeight={setFooterH} />
+          <Footer show={step === FOOTER} launched={launched} onLaunched={() => setLaunched(true)} reduce={!!reduce} />
 
               {/* The docked card (phones): under the whole globe, which sits centred at 53% of the
               height with a radius of min(40% of the height, 44% of the width) (illo-earth, frame). */}
@@ -637,7 +700,7 @@ export function GlobePage() {
                     Previous
                   </PlaceButton>
                 )}
-                {step < OUTRO - 1 && (
+                {step < WORK - 1 && (
                   <PlaceButton side="right" onClick={() => move(1)} kick={kicks.right} idle={idle} reduce={!!reduce}>
                     Next
                   </PlaceButton>
@@ -680,10 +743,11 @@ export function GlobePage() {
           ))}
 
           <AnimatePresence>
-            {page === 'work' && <WorkPage key="work" reduce={reduce} picked={caseView?.slug ?? null} onOpen={openCase} />}
+            {page === 'work' && <WorkPage key="work" reduce={!!reduce} picked={caseView?.slug ?? null} onOpen={openCase} />}
+            {page === 'designs' && <DesignsPage key="designs" reduce={!!reduce} nav={<PillNav current="Designs" dark />} />}
             {page === 'resume' && <ResumePage key="resume" reduce={!!reduce} nav={<PillNav current="Resume" />} />}
           </AnimatePresence>
-          {page === 'work' && caseView && (() => {
+          {(page === 'work' || page === 'case') && caseView && (() => {
             const p = FEATURED.find((x) => x.slug === caseView.slug)
             return (
               p && (
@@ -693,26 +757,28 @@ export function GlobePage() {
                   phase={caseView.phase}
                   from={caseView.from}
                   cardRect={() => {
-                    const el = document.querySelector(`[data-work-cover="${p.slug}"]`)
+                    const list = pageRef.current === 'work' ? '[data-work-page]' : '[data-work-home]'
+                    const el = document.querySelector(`${list} [data-work-cover="${p.slug}"]`)
                     return el ? rectOf(el) : null
                   }}
                   onOpened={() => setCaseView((v) => v && { ...v, phase: 'open' })}
                   onClosed={() => {
                     openedHere.current = false
                     setCaseView(null)
+                    // Flown back into its card: the page it was opened from is under it already.
+                    if (pageRef.current === 'case') setPage('home')
                   }}
                   onBack={closeCase}
-                  onNext={(slug) => location.replace(`#work/${slug}`)}
                   reduce={reduce}
                 />
               )
             )
           })()}
-          {/* The curtain between pages: above everything, white, with a soft shadow under its edge so it
-              still reads lifting off the white Work page. */}
+          {/* The curtain between pages: above everything, a tile's dark blue (Work and the projects are
+              dark now), with a soft shadow under its edge so it reads lifting off the page. */}
           <motion.div
             aria-hidden
-            className="pointer-events-none fixed inset-0 z-[60] bg-white shadow-[0_18px_48px_rgba(12,15,32,0.22)]"
+            className="pointer-events-none fixed inset-0 z-[60] bg-[#181c31] shadow-[0_18px_48px_rgba(0,0,0,0.45)]"
             style={{ y: curtainY }}
           />
         </>
@@ -722,37 +788,58 @@ export function GlobePage() {
 }
 
 /** The floating glass bar at the top of Work and Resume: logo, links (the current one dark), Contact me. */
-function PillNav({ current }: { current: string }) {
+function PillNav({ current, dark = false }: { current: string; dark?: boolean }) {
   return (
-        <header className="sticky top-0 z-10 flex justify-center px-4 pt-4">
-          <nav
-            aria-label="Main"
-            // Apple-style glass: a thin see-through white, the page blurred and saturated behind it, a bright
-            // hairline on top and a soft shadow under it.
-            className="flex h-14 items-center gap-[clamp(4px,1vw,14px)] rounded-full border border-white/70 bg-white/55 pr-2 pl-6 text-[15px] shadow-[0_12px_36px_-10px_rgba(12,15,32,0.22),0_1px_3px_rgba(12,15,32,0.06),0_0_0_0.5px_rgba(12,15,32,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl backdrop-saturate-[1.8]"
-          >
-            <a href="#" className="pr-[clamp(4px,1vw,14px)] text-[22px] leading-none tracking-[-0.03em]" style={{ fontFamily: SERIF }}>
-              bruno.
-            </a>
-            {NAV.filter((l) => l.label !== 'Contact me').map(({ label, href, external }) => (
-              <a
-                key={label}
-                href={href}
-                {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-                aria-current={label === current ? 'page' : undefined}
-                className={`flex h-10 items-center rounded-full px-4 whitespace-nowrap transition-colors duration-200 hover:bg-[#0c0f20]/[0.06] ${label === current ? 'font-medium text-[#0c0f20]' : 'text-[#5b6070] max-sm:hidden'}`}
-              >
-                {label}
-              </a>
-            ))}
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="ml-[clamp(4px,1vw,14px)] flex h-10 items-center rounded-full bg-[#0c0f20] px-5 font-medium whitespace-nowrap text-white transition-colors hover:bg-[#1d2346]"
-            >
-              Contact me
-            </a>
-          </nav>
-        </header>
+    <header className="sticky top-0 z-10 flex justify-center px-4 pt-4">
+      <nav aria-label="Main">
+        <PillBar current={current} dark={dark} />
+      </nav>
+    </header>
+  )
+}
+
+/**
+ * The bar itself, a floating pill: the logo, the links (the current one bright) and a Contact me
+ * button. Apple-style glass: see-through, the page blurred and saturated behind it, a hairline edge
+ * and a soft shadow; `dark` for the dark pages and the globe, light for the Resume.
+ */
+function PillBar({
+  current,
+  dark = false,
+  logoHref = '#',
+  className = 'flex',
+}: {
+  current: string | null
+  dark?: boolean
+  logoHref?: string
+  className?: string
+}) {
+  return (
+    <div
+      className={`${className} h-14 items-center gap-[clamp(4px,1vw,14px)] rounded-full border pr-2 pl-6 text-[15px] backdrop-blur-2xl backdrop-saturate-[1.8] ${dark ? 'border-white/[0.1] bg-[#181c31]/70 text-[#fafafa] shadow-[0_12px_36px_-10px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.06)]' : 'border-white/70 bg-white/55 shadow-[0_12px_36px_-10px_rgba(12,15,32,0.22),0_1px_3px_rgba(12,15,32,0.06),0_0_0_0.5px_rgba(12,15,32,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]'}`}
+      style={{ fontFamily: SANS }}
+    >
+      <a href={logoHref} className="pr-[clamp(4px,1vw,14px)] text-[22px] leading-none tracking-[-0.03em]" style={{ fontFamily: SERIF }}>
+        bruno.
+      </a>
+      {NAV.filter((l) => l.label !== 'Contact me').map(({ label, href, external }) => (
+        <a
+          key={label}
+          href={href}
+          {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+          aria-current={label === current ? 'page' : undefined}
+          className={`flex h-10 items-center rounded-full px-4 whitespace-nowrap transition-colors duration-200 ${dark ? 'hover:bg-white/[0.08] hover:text-[#fafafa]' : 'hover:bg-[#0c0f20]/[0.06]'} ${label === current ? `font-medium ${dark ? 'text-[#fafafa]' : 'text-[#0c0f20]'}` : `${dark ? 'text-[#8a93a8]' : 'text-[#5b6070]'} max-sm:hidden`}`}
+        >
+          {label}
+        </a>
+      ))}
+      <a
+        href={`mailto:${CONTACT_EMAIL}`}
+        className={`ml-[clamp(4px,1vw,14px)] flex h-10 items-center rounded-full px-5 font-medium whitespace-nowrap transition-colors ${dark ? 'bg-[#f3ecdf] text-[#0c0f20] hover:bg-white' : 'bg-[#0c0f20] text-white hover:bg-[#1d2346]'}`}
+      >
+        Contact me
+      </a>
+    </div>
   )
 }
 
@@ -780,7 +867,7 @@ function WorkPage({ reduce, picked, onOpen }: { reduce: boolean; picked: string 
     >
       <PillNav current="Work" />
 
-      <div className="mx-auto w-full px-[clamp(20px,4vw,64px)]" style={{ maxWidth: WORK_WIDTH }}>
+      <div className="mx-auto w-full px-[clamp(20px,4vw,64px)]" style={{ maxWidth: 1600 }}>
         <motion.div {...rise(0)} className="mt-[clamp(56px,11vh,128px)] text-center">
           <h1 className="text-[clamp(48px,6.4vw,104px)] leading-none tracking-[-0.02em]" style={{ fontFamily: SERIF }}>
             Selected work
@@ -790,9 +877,9 @@ function WorkPage({ reduce, picked, onOpen }: { reduce: boolean; picked: string 
           </p>
         </motion.div>
 
-        {/* Two columns, three rows (one column on phones). */}
-        <ul className="mt-[clamp(48px,8vh,96px)] grid gap-x-[clamp(20px,2.5vw,40px)] gap-y-[clamp(40px,5vw,64px)] pb-[clamp(80px,14vh,160px)] md:grid-cols-2">
-          {FEATURED.slice(0, 6).map((p, i) => (
+        {/* Two columns (one on phones). */}
+        <ul data-work-page className="mt-[clamp(48px,8vh,96px)] grid gap-x-[clamp(20px,2.5vw,40px)] gap-y-[clamp(40px,5vw,64px)] pb-[clamp(80px,14vh,160px)] md:grid-cols-2">
+          {FEATURED.map((p, i) => (
             <motion.li key={p.slug} {...rise(1 + i)}>
               <WorkCard project={p} picked={picked === p.slug} onOpen={onOpen} />
             </motion.li>
@@ -941,14 +1028,12 @@ function Footer({
   launched,
   onLaunched,
   reduce,
-  onHeight,
 }: {
   show: boolean
-  /** The rocket has (nearly) crossed: the text comes up (and the page brings the planet in). */
+  /** The rocket has (nearly) crossed: the text comes up. */
   launched: boolean
   onLaunched: () => void
   reduce: boolean
-  onHeight: (h: number) => void
 }) {
   const ref = useRef<HTMLDivElement>(null) // the content, bottom padding included
   const talk = useRef<HTMLAnchorElement>(null) // "Let's talk.": the rocket flies along its line
@@ -957,6 +1042,11 @@ function Footer({
     const c = ref.current
     const t = talk.current
     return c && t ? c.offsetTop + t.offsetTop + t.offsetHeight * 0.55 : window.innerHeight * 0.7
+  }
+  // Where it comes back to and floats: in the open sky at the right, between the top bar and the text.
+  const dock = () => {
+    const top = ref.current?.offsetTop ?? window.innerHeight * 0.55
+    return { x: window.innerWidth * 0.76, y: (TOP_BAR + top) / 2 }
   }
   // Once the rocket has passed, the text materializes in square pixels, left to right behind it:
   // a mask of 4px cells, each switching on at its own moment (a random part and a sweep across).
@@ -999,13 +1089,6 @@ function Footer({
       mask('')
     }
   }, [launched, reduce])
-  useEffect(() => {
-    const el = ref.current
-    if (!show || !el) return
-    const ro = new ResizeObserver(() => onHeight(el.offsetHeight))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [show, onHeight])
   return (
     <AnimatePresence>
       {show && (
@@ -1013,15 +1096,15 @@ function Footer({
           key="footer"
           aria-label="Contact"
           // The whole screen, its content at the bottom: the About text has scrolled away, and the
-          // planet floats in the sky above.
+          // rocket floats in the sky above.
           // Only its content takes the pointer: the full-screen layer would cover the top bar.
           className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end px-[clamp(20px,6.67vw,96px)]"
           style={{ fontFamily: SANS }}
           exit={{ opacity: 0, y: 120, transition: { duration: reduce ? 0 : 0.5, ease: EASE } }}
         >
-          {/* First a rocket crosses the sky from left to right, leaving a trail; as it leaves, the
-              planet slides in and the text comes up. */}
-          <RocketFlight reduce={reduce} lane={lane} onLaunched={onLaunched} />
+          {/* First a rocket crosses the sky from left to right, leaving a trail, and the text comes up
+              behind it; then it comes back round and floats in the sky above. */}
+          <RocketFlight reduce={reduce} lane={lane} dock={dock} onLaunched={onLaunched} />
           <div
             ref={ref}
             className={`relative mx-auto w-full pb-[clamp(32px,6vh,56px)] ${launched ? 'pointer-events-auto' : ''}`}
@@ -1073,14 +1156,26 @@ function Footer({
 }
 
 /**
- * A rocket crossing the footer's sky once, left to right along a gentle arc: drawn in the globe's
- * halftone dots (rocket-art.ts, its flame flickering), a trail of dots behind it fading out some
- * 460px back, everything fading away after.
+ * A rocket crossing the footer's sky, left to right along a gentle arc: drawn in the globe's halftone
+ * dots (rocket-art.ts, its flame flickering), a trail of dots behind it fading out some 460px back.
+ * Off the right edge, its trail fades; then it comes back up from below and slows into the open sky
+ * at the right (`dock`), where it floats, bobbing and rocking lightly. On phones it just goes.
  */
-function RocketFlight({ reduce, lane, onLaunched }: { reduce: boolean; lane: () => number; onLaunched: () => void }) {
+function RocketFlight({
+  reduce,
+  lane,
+  dock,
+  onLaunched,
+}: {
+  reduce: boolean
+  lane: () => number
+  dock: () => { x: number; y: number }
+  onLaunched: () => void
+}) {
   const box = useRef<HTMLDivElement>(null)
   const route = useRef<SVGPathElement>(null) // the arc, measured once
   const zig = useRef<SVGPathElement>(null) // the arc with a gentle zig-zag: the rocket's real way
+  const trail = useRef<SVGSVGElement>(null)
   const dots = useRef<SVGPathElement>(null)
   const reveal = useRef<SVGPathElement>(null)
   const ship = useRef<HTMLCanvasElement>(null)
@@ -1141,13 +1236,72 @@ function RocketFlight({ reduce, lane, onLaunched }: { reduce: boolean; lane: () 
         tail.current?.setAttribute('x2', `${p.x - 40}`)
       },
     })
-    flight.then(() => box.current && animate(box.current, { opacity: 0 }, { duration: 1.2, ease: 'easeOut' }))
-    return () => flight.stop()
+    // On the way back the rocket is mirrored (it faces left) and grows to BIG: placed by its pivot,
+    // `angle` the way its nose points on screen, `s` its size.
+    const BIG = 2.8
+    const place = (x: number, y: number, angle: number, s: number) => {
+      canvas.style.transform = `translate(${x - ROCKET_PIVOT.x}px, ${y - ROCKET_PIVOT.y}px) scale(${-s}, ${s}) rotate(${180 - angle}deg)`
+      drawRocket(canvas, (performance.now() - t0) / 1000, BIG)
+    }
+    let back: ReturnType<typeof animate> | null = null
+    let raf = 0
+    let gone = false
+    flight.then(() => {
+      if (gone) return
+      // Phones: no open sky to come back to; it just goes.
+      if (window.innerWidth < 640) return box.current && animate(box.current, { opacity: 0 }, { duration: 1.2, ease: 'easeOut' })
+      if (trail.current) animate(trail.current, { opacity: 0 }, { duration: 1.2, ease: 'easeOut' })
+      // The way back: up from below the screen, to the right of its spot, curving in so it arrives
+      // nose up and to the left, slowing right down and growing as if coming closer.
+      // Drawn finer for its big size (the bitmap BIG times over; drawRocket keeps the dots' size).
+      canvas.width = Math.round(ROCKET_W * dpr * BIG)
+      canvas.height = Math.round(ROCKET_H * dpr * BIG)
+      const end = dock()
+      const p0 = { x: end.x + 320, y: h + 260 }
+      const c = { x: end.x + 140, y: end.y + 190 }
+      const at = (k: number) => ({
+        x: (1 - k) * (1 - k) * p0.x + 2 * (1 - k) * k * c.x + k * k * end.x,
+        y: (1 - k) * (1 - k) * p0.y + 2 * (1 - k) * k * c.y + k * k * end.y,
+      })
+      const heading = (k: number) => {
+        const dx = 2 * (1 - k) * (c.x - p0.x) + 2 * k * (end.x - c.x)
+        const dy = 2 * (1 - k) * (c.y - p0.y) + 2 * k * (end.y - c.y)
+        return (Math.atan2(dy, dx) * 180) / Math.PI
+      }
+      const rest = heading(1)
+      back = animate(0, 1, {
+        duration: 2.6,
+        delay: 0.6,
+        ease: [0.2, 0.7, 0.2, 1],
+        onUpdate: (k) => {
+          const p = at(k)
+          place(p.x, p.y, heading(k), 1 + (BIG - 1) * Math.min(1, k * 1.15))
+        },
+      })
+      back.then(() => {
+        if (gone) return
+        // Floating: a slow bob up and down and a little rock, the flame still flickering.
+        const s0 = performance.now()
+        const float = () => {
+          const t = (performance.now() - s0) / 1000
+          const ease = Math.min(1, t / 1.5) // grows in from still, no jolt
+          place(end.x + ease * 5 * Math.sin(t * 0.7), end.y + ease * 12 * Math.sin(t * 1.3), rest + ease * 3 * Math.sin(t * 0.9), BIG)
+          raf = requestAnimationFrame(float)
+        }
+        raf = requestAnimationFrame(float)
+      })
+    })
+    return () => {
+      gone = true
+      flight.stop()
+      back?.stop()
+      cancelAnimationFrame(raf)
+    }
   }, [reduce, d]) // eslint-disable-line react-hooks/exhaustive-deps -- `onLaunched` is called once per flight
   if (reduce) return null
   return (
     <div ref={box} aria-hidden className="pointer-events-none absolute inset-0">
-      <svg className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+      <svg ref={trail} className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
         <defs>
           <linearGradient ref={tail} id="rocket-tail" gradientUnits="userSpaceOnUse" x1={-500} x2={-80} y1={0} y2={0}>
             <stop offset="0" stopColor="#fafafa" stopOpacity="0" />
@@ -1186,32 +1340,8 @@ function Breathe({ children, reduce }: { children: React.ReactNode; reduce: bool
   )
 }
 
-/**
- * The hover pill behind a top-bar link (Figma 241:5297, an iOS glass tab button): a dark see-through
- * fill on a blurred backdrop, with a hairline light rim brightest at the sides.
- */
-function GlassPill() {
-  return (
-    <span aria-hidden className="absolute inset-0 rounded-full backdrop-blur-md">
-      <span
-        className="absolute inset-0 overflow-hidden rounded-full opacity-80"
-        style={{
-          boxShadow: '1.25px 0 0 -0.75px #d0d0d0, -1.25px 0 0 -0.75px #d0d0d0, 0 0 0 0.5px #e8e8e8, 0 8px 15px rgba(0,0,0,0.02)',
-        }}
-      >
-        <span
-          className="absolute inset-0"
-          style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)), linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25))' }}
-        />
-        <span className="absolute inset-0 bg-[rgba(68,68,68,0.6)] mix-blend-plus-lighter" />
-        <span className="absolute inset-0 bg-[rgba(248,248,248,0.2)] mix-blend-luminosity" />
-      </span>
-    </span>
-  )
-}
-
-/** The globe's places are steps 1 to OUTRO - 1 (0 is the intro). */
-const onGlobe = (s: number) => s >= 1 && s < OUTRO
+/** The globe's places are steps 1 to WORK - 1 (0 is the intro). */
+const onGlobe = (s: number) => s >= 1 && s < WORK
 
 /**
  * Previous / Next on the globe, like a game's prompt: big white text and a keycap with the arrow
@@ -1302,13 +1432,16 @@ function Burst({ dir }: { dir: number }) {
   )
 }
 
-/** The step past the last place: the globe leaves and the About text shows. */
-const OUTRO = PLACES.length + 1
+/** The step past the last place: the globe leaves and the Work grid shows. */
+const WORK = PLACES.length + 1
+/** Then the About text. */
+const OUTRO = WORK + 1
 const FOOTER = OUTRO + 1
 
 /** The top bar's links, all styled alike. */
 const NAV: { label: string; href: string; external?: boolean }[] = [
   { label: 'Work', href: '#work' },
+  { label: 'Designs', href: '#designs' },
   // About (`#about`, about-page.tsx) is built but held back for launch (Dec 7).
   { label: 'Resume', href: '#resume' },
   { label: 'Contact me', href: `mailto:${CONTACT_EMAIL}` },
@@ -1319,7 +1452,8 @@ const FOOTER_COLUMNS = [
   {
     title: 'Website',
     links: [
-      { label: 'Designs', href: '#work' },
+      { label: 'Work', href: '#work' },
+      { label: 'Designs', href: '#designs' },
       { label: 'Resume', href: '#resume' },
     ],
   },
@@ -1344,17 +1478,23 @@ const TOP_BAR = 64
 const EARTH_WIDTH = 'min(max(80svh, min(60vw, 768px)), 88vw, 100%)'
 /** The About text: a little narrower than the column, so its bigger lines stay short. */
 const ABOUT_WIDTH = `calc(${EARTH_WIDTH} * 0.84)`
-type Page = 'home' | 'work' | 'resume'
-/** Where the address points: the globe, Work, a project's case study over Work (`#work/<slug>`), or the Resume (`#resume`). */
+/**
+ * `work` is the Work page (`#work`), with a project's page over it at `#work/<slug>`; `case` is a
+ * project's page opened from the home page's Work section (the globe stays under it).
+ */
+type Page = 'home' | 'work' | 'case' | 'designs' | 'resume'
+/**
+ * Where the address points: the globe (`#work` its Work section), a project's page (`#work/<slug>`),
+ * Designs (`#designs`) or the Resume (`#resume`).
+ */
 function parseHash(): { page: Page; slug: string | null } {
   if (location.hash === '#resume') return { page: 'resume', slug: null }
+  if (location.hash === '#designs') return { page: 'designs', slug: null }
   const m = location.hash.match(/^#work(?:\/([\w-]+))?$/)
   if (!m) return { page: 'home', slug: null }
   return { page: 'work', slug: m[1] && FEATURED.some((p) => p.slug === m[1]) ? m[1] : null }
 }
 
-/** The Work page: wide enough for two big cards side by side. */
-const WORK_WIDTH = '1600px'
 /** The footer: a little wider than the column, so its three link groups fit side by side. */
 const FOOTER_WIDTH = `min(calc(${EARTH_WIDTH} + 320px), 100%)`
 

@@ -48,15 +48,16 @@ function radius(u: number) {
   return 0.15 * (1 - 0.22 * smooth(0.14, 0, u)) // a slight taper to the tail
 }
 
-export function drawRocket(canvas: HTMLCanvasElement, time: number) {
+export function drawRocket(canvas: HTMLCanvasElement, time: number, zoom = 1) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const W = canvas.width
   const H = canvas.height
   const dpr = W / ROCKET_W
+  // Drawn bigger (`zoom`, the canvas scaled up on screen by as much): the dots stay their size.
   const img = ctx.createImageData(W, H)
   const data = img.data
-  const cell = 4 * dpr // one dot's cell, like the earth's (a touch finer at this size)
+  const cell = (4 * dpr) / zoom // one dot's cell, like the earth's (a touch finer at this size)
   const L = 92 * dpr // the rocket's length, tail to nose
   const x0 = (ROCKET_PIVOT.x - 0.42 * 92) * dpr // the tail
   const cy = (ROCKET_H / 2) * dpr
