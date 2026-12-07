@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useInView, useTransform } from 'motion/react'
 import '@fontsource/marcellus/400.css'
 import { IlloEarth, PRESETS } from './illo-earth'
 import { HOME, type LatLng } from './geo'
@@ -70,7 +70,6 @@ export function GlobePage() {
     return () => mq.removeEventListener('change', on)
   }, [])
   // The footer comes in after its rocket has crossed the sky: then its text shows.
-  const [launched, setLaunched] = useState(false)
 
   // The phone menu closes on Escape and on a tap outside it.
   useEffect(() => {
@@ -286,11 +285,6 @@ export function GlobePage() {
   const lastPlace = useRef(1)
   // The Work section's scrolling box (it scrolls inside; the rest of this page steps).
   const workScroll = useRef<HTMLDivElement>(null)
-  // Back up from the About text, Work opens at its bottom (the last row of cards).
-  useLayoutEffect(() => {
-    const el = workScroll.current
-    if (step === WORK && el && leftStep.current > WORK) el.scrollTop = el.scrollHeight
-  }, [step])
   const moveRef = useRef((_: number) => {})
   // Presses of Previous / Next (clicks or arrow keys), for their press animation.
   const [kicks, setKicks] = useState({ left: 0, right: 0 })
@@ -316,7 +310,7 @@ export function GlobePage() {
     const left = leftStep.current
     leftStep.current = step
     if (onGlobe(step)) lastPlace.current = step
-    // Work, the outro and the footer (past the last place): the globe stays put while it leaves the screen.
+    // Work (past the last place; About and the footer scroll on under it): the globe stays put while it leaves the screen.
     earth.leave(step >= WORK)
     if (step >= WORK) {
       setCard(-1)
@@ -367,20 +361,19 @@ export function GlobePage() {
     // Out in the open sky past the grid's right edge, halfway down the window: drifting, a bit lost.
     const gridRight = (W + Math.min(HOME_WORK_WIDTH, W)) / 2 - pad
     const x = W - Math.max(r * 1.5, (W - gridRight) * 0.45)
-    earth.setPlanet(true, { x, y: workUnder.current + H * 0.47, r }, true)
+    // It drifts up at a third of the scroll: far off, behind the cards.
+    const y = workUnder.current + H * 0.47 - (workScroll.current?.scrollTop ?? 0) * 0.35
+    earth.setPlanet(y > -r * 3, { x, y, r }, true)
   }
   useEffect(() => {
     if (ready) placePlanet.current(page === 'home' && step === WORK)
   }, [step, page, ready])
-  useEffect(() => {
-    if (step !== FOOTER) setLaunched(false)
-  }, [step])
 
   // One scroll (wheel gesture, swipe or key) = one step. A trackpad flick sends a long stream of
   // wheel events: only the start of a gesture counts.
   useEffect(() => {
     if (bare || !preset) return
-    const last = FOOTER // steps: intro, home, then each job, then Work, the outro (About), the footer
+    const last = WORK // steps: intro, home, then each job, then Work (About and the footer scroll on in its box)
     let lastWheel = 0
     let sum = 0
     let armed = false
@@ -390,20 +383,21 @@ export function GlobePage() {
       if (now < lockedUntil) return
       lockedUntil = now + 300
       // Scrolling goes through the sections, not the places: intro → the globe (at the place it was
-      // last at) → Work → About → footer, and back. Next/Previous move between the places.
+      // last at) → Work, and back. Next/Previous move between the places. From Work on the page
+      // scrolls freely (About and the footer are in Work's box).
       const from = target.current
       let to: number
       if (dir > 0) to = from === 0 ? lastPlace.current : onGlobe(from) ? WORK : Math.min(last, from + 1)
-      else to = from > WORK ? from - 1 : from === WORK ? lastPlace.current : 0
+      else to = from === WORK ? lastPlace.current : 0
       stepGesture = gesture
       target.current = to
       pump.current()
     }
     // Only the globe steps; the Work page scrolls as pages do.
     const away = () => pageRef.current !== 'home'
-    // Work scrolls inside its own box: a gesture there scrolls it, and only one that starts with the
-    // grid already at its top (or bottom) steps on, to the globe (or the About text). The gesture that
-    // brought the visitor in doesn't scroll it.
+    // Work, About and the footer scroll freely inside one box: only a gesture that starts with it
+    // already at its top steps back up, to the globe. The gesture that brought the visitor in doesn't
+    // scroll it.
     let gesture = 0
     let stepGesture = -1
     let gestureFree = false
@@ -446,7 +440,7 @@ export function GlobePage() {
       const dy = touchY - e.changedTouches[0].clientY
       if (Math.abs(dy) > 40 && (dy > 0 ? touchEdges.down : touchEdges.up)) go(Math.sign(dy))
     }
-    // On Work the keys scroll the grid first, then step on from its ends.
+    // On Work the keys scroll the box first, then step back up from its top.
     const keyStep = (dir: number) => {
       const el = workBox()
       if (el && !atEdge(el, dir)) el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: 'smooth' })
@@ -490,7 +484,6 @@ export function GlobePage() {
     animate: ready ? { opacity: 1, y: 0 } : undefined,
     transition: { duration: reduce ? 0 : 1.1, delay: reduce ? 0 : delay, ease: EASE },
   })
-  const outro = step >= OUTRO
   // Phones, on the globe: the place's card sits under the globe, full width, easier to read.
   const dock = phone && onGlobe(step)
   // The intro text: in on arrival, out (upward) once the visitor starts exploring, back at the top.
@@ -631,20 +624,10 @@ export function GlobePage() {
               ref={workScroll}
               aria-label="Selected work"
               role="region"
-              className="h-full overflow-y-auto overscroll-contain [scrollbar-width:none] pt-[clamp(104px,15vh,160px)] [&::-webkit-scrollbar]:hidden pb-[clamp(64px,10vh,120px)]"
-              initial={false}
-              // No scroll bar: the section is moved by the wheel like the rest of this page (a bar
-              // would flash up at the edge as it scrolls in and away).
-              // On to the About text the section scrolls up and away while its cards sweep out to the
-              // right (`leaving`); it fades once they're gone.
-              animate={step > WORK ? { y: '-60%', opacity: 0 } : { y: 0, opacity: 1 }}
-              transition={
-                reduce
-                  ? { duration: 0 }
-                  : step > WORK
-                    ? { y: { duration: 0.9, ease: EASE }, opacity: { duration: 0.4, delay: 0.45, ease: EASE } }
-                    : { duration: 0.9, ease: EASE }
-              }
+              className="h-full overflow-y-auto overscroll-contain [scrollbar-width:none] pt-[clamp(104px,15vh,160px)] [&::-webkit-scrollbar]:hidden"
+              // No scroll bar: a bar would flash up at the edge as the section rides in and away.
+              // Work, then About and the footer, scrolling as a page does; the planet drifts up slower.
+              onScroll={() => placePlanet.current(pageRef.current === 'home' && target.current === WORK)}
             >
               <WorkGrid
                 onOpen={openCase}
@@ -654,11 +637,10 @@ export function GlobePage() {
                 play={workPlay}
                 leaving={step !== WORK}
               />
+              <Outro root={workScroll} reduce={!!reduce} />
+              <Footer root={workScroll} reduce={!!reduce} />
             </motion.div>
           </div>
-
-          <Outro show={outro} footer={step === FOOTER} reduce={!!reduce} />
-          <Footer show={step === FOOTER} launched={launched} onLaunched={() => setLaunched(true)} reduce={!!reduce} />
 
               {/* The docked card (phones): under the whole globe, which sits centred at 53% of the
               height with a radius of min(40% of the height, 44% of the width) (illo-earth, frame). */}
@@ -945,12 +927,9 @@ function WorkCard({ project, picked, onOpen }: { project: Project; picked: boole
   )
 }
 
-/** The last step: the About text from the live site (section 3), in this page's serif. */
-function Outro({ show, footer, reduce }: { show: boolean; footer: boolean; reduce: boolean }) {
-  // With the footer up the text scrolls away past the top bar (its top fading under it: the mask).
-  const block = useRef<HTMLDivElement>(null)
-  const lifted = footer ? { opacity: 0, y: -(window.innerHeight * 0.55) } : null
-  // The text simply fades in (the word-by-word fill of the live site was too busy here).
+/** After Work, in the same scroll: the About text from the live site (section 3), in this page's serif. */
+function Outro({ root, reduce }: { root: RefObject<HTMLElement | null>; reduce: boolean }) {
+  // The text simply fades in as it scrolls into view (the word-by-word fill of the live site was too busy here).
   const words = ABOUT_F[0]
     .map((seg) => seg.t)
     .join('')
@@ -958,84 +937,67 @@ function Outro({ show, footer, reduce }: { show: boolean; footer: boolean; reduc
     .split(' ')
     .filter(Boolean)
   return (
-    <div
-      className="pointer-events-none absolute inset-0 z-10"
-      style={footer ? { maskImage: 'linear-gradient(to bottom, transparent 40px, black 140px)' } : undefined}
+    <motion.section
+      aria-label="About"
+      className="flex min-h-svh flex-col items-center justify-center px-6 py-[clamp(96px,16vh,180px)]"
+      initial={{ opacity: 0, y: reduce ? 0 : 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ root, amount: 0.35 }}
+      transition={{ duration: reduce ? 0 : 1.2, ease: EASE }}
     >
-    <AnimatePresence>
-      {show && (
-        <motion.section
-          key="outro"
-          aria-label="About"
-          className="absolute inset-0 flex flex-col items-center justify-center px-6"
-          initial={{ opacity: 0, y: 0 }}
-          // It fades in; on to the footer it moves up and out; back to the places it sinks away.
-          animate={
-            lifted
-              ? { ...lifted, transition: { duration: reduce ? 0 : 0.9, ease: EASE } }
-              : { opacity: 1, y: 0, transition: { duration: reduce ? 0 : 1.4, delay: reduce ? 0 : 0.45, ease: 'easeOut' } }
-          }
-          exit={{ opacity: 0, y: 60, transition: { duration: reduce ? 0 : 0.6, ease: EASE } }}
+      <p
+        style={{ fontFamily: DISPLAY, maxWidth: ABOUT_WIDTH }}
+        className="w-full text-left text-[clamp(21px,2vw,30px)] font-medium leading-[1.45] tracking-[-0.015em] text-[#fafafa] [text-wrap:pretty]"
+      >
+        {words.map((word, i) =>
+          word === '\n' ? (
+            <span key={i} aria-hidden className="block h-[0.8em]" />
+          ) : (
+            <span key={i}>
+              {i > 0 && words[i - 1] !== '\n' && ' '}
+              {word}
+            </span>
+          ),
+        )}
+      </p>
+      <div className="mt-10 flex w-full" style={{ maxWidth: ABOUT_WIDTH }}>
+        <a
+          href={`mailto:${CONTACT_EMAIL}`}
+          className="group/rocket flex h-12 items-center gap-2 rounded-[10px] border-[1.5px] border-white/35 px-6 text-[17px] font-medium text-[#fafafa] transition-colors hover:bg-white/10"
+          style={{ fontFamily: SANS }}
         >
-          {/* Lifted away for the footer it is invisible but over the top bar: no clicks then. */}
-          <div ref={block} className={`flex w-full flex-col items-center ${footer ? '' : 'pointer-events-auto'}`}>
-          <p
-            style={{ fontFamily: DISPLAY, maxWidth: ABOUT_WIDTH }}
-            className="w-full text-left text-[clamp(21px,2vw,30px)] font-medium leading-[1.45] tracking-[-0.015em] text-[#fafafa] [text-wrap:pretty]"
-            
-          >
-            {words.map((word, i) =>
-              word === '\n' ? (
-                <span key={i} aria-hidden className="block h-[0.8em]" />
-              ) : (
-                <span key={i}>
-                  {i > 0 && words[i - 1] !== '\n' && ' '}
-                  {word}
-                </span>
-              ),
-            )}
-          </p>
-          <div className="mt-10 flex w-full" style={{ maxWidth: ABOUT_WIDTH }}>
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="group/rocket flex h-12 items-center gap-2 rounded-[10px] border-[1.5px] border-white/35 px-6 text-[17px] font-medium text-[#fafafa] transition-colors hover:bg-white/10"
-              style={{ fontFamily: SANS }}
-            >
-              Get in touch
-              {/* On hover the rocket trembles, as if about to launch (index.css, rocket-tremble). */}
-              <Rocket
-                className="size-[18px] group-hover/rocket:animate-[rocket-tremble_0.32s_ease-in-out_infinite] motion-reduce:animate-none"
-                strokeWidth={1.75}
-                aria-hidden
-              />
-            </a>
-          </div>
-          </div>
-        </motion.section>
-      )}
-    </AnimatePresence>
-    </div>
+          Get in touch
+          {/* On hover the rocket trembles, as if about to launch (index.css, rocket-tremble). */}
+          <Rocket
+            className="size-[18px] group-hover/rocket:animate-[rocket-tremble_0.32s_ease-in-out_infinite] motion-reduce:animate-none"
+            strokeWidth={1.75}
+            aria-hidden
+          />
+        </a>
+      </div>
+    </motion.section>
   )
 }
 
 /**
- * The footer, one scroll past the About text: it comes up from the bottom edge (the About text moves
- * up above it). Centred, the invitation in Marcellus ("Want to build something?" and a "Let’s talk"
- * email link); under it four columns: the logo and credit, then the site's pages, socials, contact.
+ * The footer, at the end of the scroll after About: a screen tall, its content at the bottom. The
+ * invitation in Marcellus ("Want to build something?" and a "Let’s talk" email link); beside it the
+ * site's pages, socials, contact. Once it's mostly in view a rocket flies across and the text
+ * materializes behind it; scrolled right out of view, it's ready to fly again.
  */
-function Footer({
-  show,
-  launched,
-  onLaunched,
-  reduce,
-}: {
-  show: boolean
-  /** The rocket has (nearly) crossed: the text comes up. */
-  launched: boolean
-  onLaunched: () => void
-  reduce: boolean
-}) {
+function Footer({ root, reduce }: { root: RefObject<HTMLElement | null>; reduce: boolean }) {
+  const box = useRef<HTMLElement>(null)
   const ref = useRef<HTMLDivElement>(null) // the content, bottom padding included
+  const shown = useInView(box, { root, amount: 0.6 })
+  const near = useInView(box, { root })
+  const [show, setShow] = useState(false) // the rocket's flight is on
+  const [launched, setLaunched] = useState(false) // the rocket has (nearly) crossed: the text comes up
+  if (shown && !show) setShow(true)
+  if (!near && show) {
+    setShow(false)
+    setLaunched(false)
+  }
+  const onLaunched = () => setLaunched(true)
   const talk = useRef<HTMLAnchorElement>(null) // "Let's talk.": the rocket flies along its line
   // The rocket's height: the middle of "Let's talk." (offsets ignore transforms).
   const lane = () => {
@@ -1090,24 +1052,20 @@ function Footer({
     }
   }, [launched, reduce])
   return (
-    <AnimatePresence>
-      {show && (
-        <motion.footer
-          key="footer"
+        <footer
+          ref={box}
           aria-label="Contact"
-          // The whole screen, its content at the bottom: the About text has scrolled away, and the
-          // rocket floats in the sky above.
-          // Only its content takes the pointer: the full-screen layer would cover the top bar.
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-end px-[clamp(20px,6.67vw,96px)]"
+          // A screen tall, its content at the bottom, the rocket's sky above (clipped: its flight
+          // runs past the edges).
+          className="relative flex h-svh flex-col justify-end overflow-clip px-[clamp(20px,6.67vw,96px)]"
           style={{ fontFamily: SANS }}
-          exit={{ opacity: 0, y: 120, transition: { duration: reduce ? 0 : 0.5, ease: EASE } }}
         >
           {/* First a rocket crosses the sky from left to right, leaving a trail, and the text comes up
               behind it; then it comes back round and floats in the sky above. */}
-          <RocketFlight reduce={reduce} lane={lane} dock={dock} onLaunched={onLaunched} />
+          {show && <RocketFlight reduce={reduce} lane={lane} dock={dock} onLaunched={onLaunched} />}
           <div
             ref={ref}
-            className={`relative mx-auto w-full pb-[clamp(32px,6vh,56px)] ${launched ? 'pointer-events-auto' : ''}`}
+            className={`relative mx-auto w-full pb-[clamp(32px,6vh,56px)] ${launched ? '' : 'pointer-events-none'}`}
             style={{ maxWidth: FOOTER_WIDTH, opacity: launched ? 1 : 0 }}
           >
           <div className="grid gap-y-10 text-[14px] md:grid-cols-[1fr_auto] md:gap-x-10">
@@ -1149,9 +1107,7 @@ function Footer({
           {/* The sign-off, small, at the left. */}
           <p className="mt-[clamp(56px,12vh,120px)] text-[13px] text-[#fafafa]">© Bruno Paradas, 2026</p>
           </div>
-        </motion.footer>
-      )}
-    </AnimatePresence>
+        </footer>
   )
 }
 
@@ -1435,8 +1391,6 @@ function Burst({ dir }: { dir: number }) {
 /** The step past the last place: the globe leaves and the Work grid shows. */
 const WORK = PLACES.length + 1
 /** Then the About text. */
-const OUTRO = WORK + 1
-const FOOTER = OUTRO + 1
 
 /** The top bar's links, all styled alike. */
 const NAV: { label: string; href: string; external?: boolean }[] = [
