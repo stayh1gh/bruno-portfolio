@@ -189,7 +189,15 @@ export const PROJECTS: Project[] = [
     client: 'Smartify',
     mark: 'SM',
     tags: ['UX/UI', 'Mobile'],
-    media: { kind: 'soon' },
+    media: {
+      kind: 'video',
+      // The app's screens from Bruno's Figma files on a phone: scroll Home, tap Explore, scroll to Trending
+      // Artists, open an artist; a camera zooms in on each moment; then the logo. Plays on hover.
+      // Made in portfolio-videos (Remotion), composition "Smartify".
+      mp4: '/images/cards/smartify.mp4',
+      webm: '/images/cards/smartify.webm',
+      poster: '/images/cards/smartify-poster.jpg',
+    },
   },
   {
     slug: 'frete-com',
