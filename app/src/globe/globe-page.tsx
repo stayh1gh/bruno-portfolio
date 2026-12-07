@@ -283,6 +283,31 @@ export function GlobePage() {
   }
   // The place the visitor was last at: scrolling back up from Work returns there.
   const lastPlace = useRef(1)
+  // From the globe to Work the page scrolls freely: the scroll moves the globe up and away (and Work
+  // up under it), one to one. `drift` is how far, 0 (on the globe) to 1 (at Work); partway, the
+  // place's card and Next/Previous are hidden (`adrift`).
+  const drift = useRef(0)
+  const [adrift, setAdrift] = useState(false)
+  const driftTo = (to: number) => {
+    const earth = earthRef.current
+    if (!earth) return
+    to = Math.min(1, Math.max(0, to))
+    drift.current = to
+    earth.follow(to)
+    setAdrift(to > 0 && to < 1)
+    if (to >= 1 && target.current !== WORK) {
+      target.current = WORK
+      pump.current()
+    } else if (to <= 0 && target.current === WORK) {
+      target.current = lastPlace.current
+      pump.current()
+    }
+  }
+  const driftBy = (dy: number) => driftTo(drift.current + dy / Math.max(1, earthRef.current?.awayDistance() ?? 1))
+  const driftByRef = useRef(driftBy)
+  driftByRef.current = driftBy
+  const driftToRef = useRef(driftTo)
+  driftToRef.current = driftTo
   // The Work section's scrolling box (it scrolls inside; the rest of this page steps).
   const workScroll = useRef<HTMLDivElement>(null)
   const moveRef = useRef((_: number) => {})
@@ -297,10 +322,12 @@ export function GlobePage() {
   }
   moveRef.current = move
   // After landing, a queued step waits this long so its card is seen.
+  const landedAt = useRef(0) // when the globe last landed (and could be scrolled away)
   const settle = () => {
     busy.current = true
     window.setTimeout(() => {
       busy.current = false
+      landedAt.current = performance.now()
       pump.current()
     }, target.current !== leftStep.current ? HOLD : 0)
   }
@@ -310,6 +337,9 @@ export function GlobePage() {
     const left = leftStep.current
     leftStep.current = step
     if (onGlobe(step)) lastPlace.current = step
+    // However it got there (the scroll, keys, a swipe), the exit is at its end.
+    drift.current = step >= WORK ? 1 : 0
+    setAdrift(false)
     // Work (past the last place; About and the footer scroll on under it): the globe stays put while it leaves the screen.
     earth.leave(step >= WORK)
     if (step >= WORK) {
@@ -385,11 +415,11 @@ export function GlobePage() {
       // Scrolling goes through the sections, not the places: intro → the globe (at the place it was
       // last at) → Work, and back. Next/Previous move between the places. From Work on the page
       // scrolls freely (About and the footer are in Work's box).
+      stepGesture = gesture
       const from = target.current
       let to: number
       if (dir > 0) to = from === 0 ? lastPlace.current : onGlobe(from) ? WORK : Math.min(last, from + 1)
       else to = from === WORK ? lastPlace.current : 0
-      stepGesture = gesture
       target.current = to
       pump.current()
     }
@@ -399,11 +429,34 @@ export function GlobePage() {
     // already at its top steps back up, to the globe. The gesture that brought the visitor in doesn't
     // scroll it.
     let gesture = 0
-    let stepGesture = -1
-    let gestureFree = false
+    let stepGesture = -1 // the wheel gesture that stepped between the hero and the globe: the rest of it is spent
     const workBox = () => (target.current === WORK && leftStep.current === WORK ? workScroll.current : null)
     const atEdge = (el: HTMLElement, dir: number) =>
       dir > 0 ? el.scrollTop + el.clientHeight >= el.scrollHeight - 2 : dir < 0 ? el.scrollTop <= 1 : false
+    // Left just off either end (a glide dying out, a nudge): it settles back there.
+    let snap = 0
+    const settleDrift = () => {
+      window.clearTimeout(snap)
+      snap = window.setTimeout(() => {
+        const d = drift.current
+        if (d > 0 && d < 0.06) driftToRef.current(0)
+        else if (d > 0.94 && d < 1) driftToRef.current(1)
+      }, 250)
+    }
+    /** Whether a scroll of `dy` moves the globe's exit: down from a place, partway, or up from Work's top. */
+    const drifts = (dy: number) => {
+      const d = drift.current
+      const t = target.current
+      if (d > 0 && d < 1) return true
+      // Not while the globe is still flying in (from the hero, or between places): it scrolls away
+      // only once it has landed.
+      if (onGlobe(t) && d === 0) return dy > 0 && !busy.current && leftStep.current === t
+      if (t === WORK && d === 1) {
+        const el = workBox()
+        return dy < 0 && !!el && el.scrollTop <= 0
+      }
+      return false
+    }
     const onWheel = (e: WheelEvent) => {
       if (away()) return
       const now = performance.now()
@@ -414,37 +467,65 @@ export function GlobePage() {
         sum = 0
         armed = true
       }
-      const el = workBox()
-      if (el) {
-        const dir = Math.sign(e.deltaY)
-        if (fresh) gestureFree = atEdge(el, dir)
-        if (gesture === stepGesture) return e.preventDefault()
-        if (!gestureFree || !atEdge(el, dir)) return // the grid scrolls
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
+      // The rest of a gesture that stepped from the hero waits for the globe to land (a beat more for
+      // a trackpad's glide to die down); scrolling on after that carries on down to Work.
+      if (gesture === stepGesture && (busy.current || leftStep.current !== target.current || now - landedAt.current < 150))
+        return e.preventDefault()
+      // Between the globe and Work the wheel scrolls the globe away (or back), as a page scrolls.
+      if (drifts(dy)) {
+        e.preventDefault()
+        armed = false // a scroll that came back up to the globe doesn't step on to the intro
+        driftByRef.current(dy)
+        return settleDrift()
       }
+      if (target.current === WORK) return // Work, About and the footer scroll in their box
       e.preventDefault()
-      sum += e.deltaY
-      if (armed && Math.abs(sum) > 24) {
+      sum += dy
+      if (!armed || Math.abs(sum) <= 24) return
+      // The wheel only steps between the hero and the globe; from the globe on, it scrolls.
+      const dir = Math.sign(sum)
+      const t = target.current
+      if ((t === 0 && dir > 0) || (onGlobe(t) && drift.current === 0 && dir < 0)) {
         armed = false
-        go(Math.sign(sum))
+        go(dir)
       }
     }
+    // Touch: a swipe steps between the intro and the globe; from the globe to Work the finger drags
+    // the globe away (or back), and Work scrolls in its box.
     let touchY = 0
-    let touchEdges = { up: true, down: true }
+    let lastTouch = 0
+    let dragged = false
     const onTouchStart = (e: TouchEvent) => {
-      touchY = e.touches[0].clientY
-      const el = workBox()
-      touchEdges = el ? { up: atEdge(el, -1), down: atEdge(el, 1) } : { up: true, down: true }
+      touchY = lastTouch = e.touches[0].clientY
+      dragged = false
+    }
+    const onTouchMove = (e: TouchEvent) => {
+      if (away()) return
+      const y = e.touches[0].clientY
+      const dy = lastTouch - y
+      lastTouch = y
+      if (!dy || !drifts(dy)) return
+      if (e.cancelable) e.preventDefault()
+      dragged = true
+      driftByRef.current(dy)
     }
     const onTouchEnd = (e: TouchEvent) => {
-      if (away()) return
+      if (dragged) settleDrift()
+      if (away() || dragged) return
       const dy = touchY - e.changedTouches[0].clientY
-      if (Math.abs(dy) > 40 && (dy > 0 ? touchEdges.down : touchEdges.up)) go(Math.sign(dy))
+      const t = target.current
+      // Only the intro and the globe step: down from the intro, up from a place.
+      if (Math.abs(dy) > 40 && ((t === 0 && dy > 0) || (onGlobe(t) && drift.current === 0 && dy < 0))) go(Math.sign(dy))
     }
-    // On Work the keys scroll the box first, then step back up from its top.
+    // On Work the keys scroll the box first, then go back up from its top; partway, they finish the
+    // way they point.
     const keyStep = (dir: number) => {
       const el = workBox()
-      if (el && !atEdge(el, dir)) el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: 'smooth' })
-      else go(dir)
+      const d = drift.current
+      if (d > 0 && d < 1) driftToRef.current(dir > 0 ? 1 : 0)
+      else if (el && !atEdge(el, dir)) el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: 'smooth' })
+      else if (!(target.current === WORK && dir > 0)) go(dir)
     }
     const onKey = (e: KeyboardEvent) => {
       if (away()) return
@@ -458,13 +539,16 @@ export function GlobePage() {
     }
     window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
     window.addEventListener('touchend', onTouchEnd)
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
       window.removeEventListener('touchend', onTouchEnd)
       window.removeEventListener('keydown', onKey)
+      window.clearTimeout(snap)
     }
   }, [bare, preset])
 
@@ -485,7 +569,7 @@ export function GlobePage() {
     transition: { duration: reduce ? 0 : 1.1, delay: reduce ? 0 : delay, ease: EASE },
   })
   // Phones, on the globe: the place's card sits under the globe, full width, easier to read.
-  const dock = phone && onGlobe(step)
+  const dock = phone && onGlobe(step) && !adrift
   // The intro text: in on arrival, out (upward) once the visitor starts exploring, back at the top.
   const intro = (delay: number) => ({
     initial: { opacity: 0, y: 12 },
@@ -635,7 +719,8 @@ export function GlobePage() {
                 reduce={!!reduce}
                 root={workScroll}
                 play={workPlay}
-                leaving={step !== WORK}
+                // Off Work, unless it's partway (the page scrolling between the globe and Work).
+                leaving={step !== WORK && !adrift}
               />
               <Outro root={workScroll} reduce={!!reduce} />
               <Footer root={workScroll} reduce={!!reduce} />
@@ -668,7 +753,7 @@ export function GlobePage() {
           {/* On the globe: Previous and Next in the sky either side, to go place by place
               (scrolling leaves the globe). None before the first place or past the last. */}
           <AnimatePresence>
-            {page === 'home' && onGlobe(step) && (
+            {page === 'home' && onGlobe(step) && !adrift && (
               <motion.div
                 key="place-nav"
                 className="pointer-events-none absolute inset-0 z-20"
@@ -703,7 +788,7 @@ export function GlobePage() {
             >
               <motion.div
                 initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                animate={card === i ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 8, scale: 0.96 }}
+                animate={card === i && !adrift ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 8, scale: 0.96 }}
                 transition={{ duration: reduce ? 0 : card === i ? 0.5 : 0.25, ease: EASE }}
                 style={{ transformOrigin: 'left center' }}
               >
@@ -988,7 +1073,7 @@ function Outro({ root, reduce }: { root: RefObject<HTMLElement | null>; reduce: 
 function Footer({ root, reduce }: { root: RefObject<HTMLElement | null>; reduce: boolean }) {
   const box = useRef<HTMLElement>(null)
   const ref = useRef<HTMLDivElement>(null) // the content, bottom padding included
-  const shown = useInView(box, { root, amount: 0.6 })
+  const shown = useInView(box, { root, amount: 0.3 })
   const near = useInView(box, { root })
   const [show, setShow] = useState(false) // the rocket's flight is on
   const [launched, setLaunched] = useState(false) // the rocket has (nearly) crossed: the text comes up
@@ -1034,11 +1119,11 @@ function Footer({ root, reduce }: { root: RefObject<HTMLElement | null>; reduce:
       mask(`url(${canvas.toDataURL()})`)
     }
     draw(0) // before the first paint: nothing shows yet
-    // Stepped (24 states over 1.5s), not every frame: each state encodes the mask as a PNG, which is
+    // Stepped (24 states over 0.9s), not every frame: each state encodes the mask as a PNG, which is
     // costly at this size, and a pixel build-up reads well in steps anyway.
     let last = -1
     const run = animate(0, 1, {
-      duration: 1.5,
+      duration: 0.9,
       ease: 'linear',
       onUpdate: (v) => {
         const k = Math.ceil(v * 24)
@@ -1172,12 +1257,12 @@ function RocketFlight({
     const t0 = performance.now()
     let told = false
     const flight = animate(0, 1, {
-      duration: 2.8,
-      delay: 0.35,
+      duration: 2.2,
+      delay: 0.05,
       ease: [0.4, 0, 0.3, 1],
       onUpdate: (v) => {
         // A good way across: the text materializes behind it (and the planet comes in).
-        if (!told && v > 0.42) {
+        if (!told && v > 0.15) {
           told = true
           onLaunched()
         }

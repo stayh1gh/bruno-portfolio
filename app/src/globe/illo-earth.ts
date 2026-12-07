@@ -776,7 +776,8 @@ export class IlloEarth {
   private sunOnGlobe = new THREE.Vector3() // the subsolar point, on the unit globe before turning
   private trail = new Trail('#ffffff')
   private viewT = 0 // 0 = hero framing, 1 = focus framing
-  private away = { t: 0, from: 0, to: 0, start: 0 } // 0 = in view, 1 = gone up off the screen
+  private away = { t: 0, from: 0, to: 0, start: 0, follow: false } // 0 = in view, 1 = gone up off the screen
+  private awayDist = 1 // px the globe rises over its whole exit (`awayDistance`)
   private planet?: Planet // the small ringed planet of the footer view
   private flight?: {
     start: number
@@ -984,7 +985,8 @@ export class IlloEarth {
     const radius = heroRadius + (focusRadius - heroRadius) * t
     // Leaving (`leave`): the globe rises until it's clear of the top edge; the sky stays.
     const placedY = heroY + (focusY - heroY) * t
-    const centreY = placedY - this.away.t * (placedY + radius * 1.15)
+    this.awayDist = placedY + radius * 1.15
+    const centreY = placedY - this.away.t * this.awayDist
     frameAt(this.camera, w, h, radius, centreY)
     this.opts.onLayout?.(heroY - heroRadius)
     // At the end of the rise this is 0: the section behind it lands at the top of the screen.
@@ -1001,11 +1003,25 @@ export class IlloEarth {
     this.planet.show(on, this.clock.elapsedTime, instant)
   }
 
+  /** How far the globe rises over its whole exit, px: scrolled one to one, it moves with the page. */
+  awayDistance() {
+    return this.awayDist
+  }
+
+  /** Follow the scroll: the globe eases, frame by frame, to `t` of its exit (0 in place, 1 gone). */
+  follow(t: number) {
+    this.away = { t: this.away.t, from: this.away.t, to: t, start: this.clock.elapsedTime, follow: true }
+    if (this.reduce) {
+      this.away.t = t
+      this.frame(this.size.w, this.size.h)
+    }
+  }
+
   /** Send the globe up and off the screen (`true`), or bring it back; the sky and stars stay. */
   leave(out: boolean) {
     const to = out ? 1 : 0
     if (this.away.to === to) return
-    this.away = { t: this.away.t, from: this.away.t, to, start: this.clock.elapsedTime }
+    this.away = { t: this.away.t, from: this.away.t, to, start: this.clock.elapsedTime, follow: false }
     if (this.reduce) {
       this.away.t = to
       this.frame(this.size.w, this.size.h)
@@ -1015,6 +1031,11 @@ export class IlloEarth {
   private rise() {
     const a = this.away
     if (a.t === a.to) return
+    if (a.follow) {
+      // Smoothing the wheel's steps: a quarter of the way there each frame.
+      a.t = Math.abs(a.to - a.t) < 0.0005 ? a.to : a.t + (a.to - a.t) * 0.25
+      return this.frame(this.size.w, this.size.h)
+    }
     const s = Math.min(1, (this.clock.elapsedTime - a.start) / 1.4)
     const e = s < 0.5 ? 4 * s * s * s : 1 - Math.pow(-2 * s + 2, 3) / 2 // ease in-out
     a.t = s >= 1 ? a.to : a.from + (a.to - a.from) * e
