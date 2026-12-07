@@ -170,7 +170,15 @@ export const PROJECTS: Project[] = [
     client: 'GameplayWiz',
     mark: 'GW',
     tags: ['UX/UI', 'Product'],
-    media: { kind: 'soon' },
+    media: {
+      kind: 'video',
+      // The real app on Bruno's player account in a plain window, zooming in on each moment inside it:
+      // watch a Wizzy's review of his game, the AI Analysis, the leaderboard; then the logo. Plays on hover.
+      // Made in portfolio-videos (Remotion), composition "GameplayWiz".
+      mp4: '/images/cards/gameplaywiz.mp4',
+      webm: '/images/cards/gameplaywiz.webm',
+      poster: '/images/cards/gameplaywiz-poster.jpg',
+    },
   },
   // The next three have written case studies on the live site (js/data.js at the repo root).
   // Headlines here are Claude's wording from that copy: Bruno to review.
@@ -181,7 +189,15 @@ export const PROJECTS: Project[] = [
     client: 'Smartify',
     mark: 'SM',
     tags: ['UX/UI', 'Mobile'],
-    media: { kind: 'soon' },
+    media: {
+      kind: 'video',
+      // The app's screens from Bruno's Figma files on a phone: scroll Home, tap Explore, scroll to Trending
+      // Artists, open an artist; a camera zooms in on each moment; then the logo. Plays on hover.
+      // Made in portfolio-videos (Remotion), composition "Smartify".
+      mp4: '/images/cards/smartify.mp4',
+      webm: '/images/cards/smartify.webm',
+      poster: '/images/cards/smartify-poster.jpg',
+    },
   },
   {
     slug: 'frete-com',
