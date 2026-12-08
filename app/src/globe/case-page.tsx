@@ -119,12 +119,12 @@ const FACTS: Record<string, { company?: string; role?: string; team?: string; pl
 /** The live site, where there's one to visit ("Live site" in the rail). */
 const LIVE: Record<string, string> = {
   smartify: 'https://smartify.org',
-  'frete-com': 'https://www.frete.com',
-  jusbrasil: 'https://www.jusbrasil.com.br',
 }
 
 /** Projects showing only their headline, facts and cover for now (the rest of the study comes later). */
 const BRIEF = new Set(['reflections', 'chomp'])
+/** Pictures only for now, each the column's full width, no Overview text (the full case study is on its way). */
+const NO_TEXT = new Set(['frete-com'])
 
 export type CasePhase = 'opening' | 'open' | 'closing'
 
@@ -276,7 +276,7 @@ export function CasePage({
     }
   }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps -- runs once per phase
 
-  const intro = study?.intro ?? []
+  const intro = NO_TEXT.has(project.slug) ? [] : (study?.intro ?? [])
   const sections: Section[] = full?.sections ?? []
   const live = LIVE[project.slug]
   const details = [
@@ -356,9 +356,16 @@ export function CasePage({
               ))}
               {full?.images && full.images.length > 0 && (
                 <Reveal root={scroller} className="grid w-full gap-6 md:grid-cols-2">
-                  {full.images.map((f, i) => (
-                    <Media key={i} figure={f} />
-                  ))}
+                  {full.images.map((f, i) =>
+                    NO_TEXT.has(project.slug) ? (
+                      // Each the column's full width, but for the two smaller ones (2 and 3), side by side.
+                      <div key={i} className={i === 1 || i === 2 ? '' : 'md:col-span-2'}>
+                        <Media figure={f} fill />
+                      </div>
+                    ) : (
+                      <Media key={i} figure={f} />
+                    ),
+                  )}
                 </Reveal>
               )}
               {full?.role && (
@@ -409,7 +416,7 @@ export function CasePage({
                     />
                   </a>
                 )}
-                {BRIEF.has(project.slug) && (
+                {(BRIEF.has(project.slug) || NO_TEXT.has(project.slug)) && (
                   <p className="flex items-center justify-center gap-2 text-[13px]" style={{ color: SUBTLE }}>
                     <span aria-hidden className="size-[7px] rounded-full" style={{ background: SALMON }} />
                     Full case study coming soon
@@ -517,7 +524,9 @@ function CaseSection({ section }: { section: Section }) {
 }
 
 /** A picture or film of the project, inset in a grey tile like the cover, with its caption under it. */
-function Media({ figure }: { figure: Figure }) {
+/** `fill`: the picture takes the column's full width, whatever its own size. */
+function Media({ figure: given, fill }: { figure: Figure; fill?: boolean }) {
+  const figure = fill ? { ...given, natural: false } : given
   return (
     <figure className="w-full">
       <div style={{ background: TILE }} className={`rounded-[18px] p-2 ${figure.natural ? 'mx-auto w-fit max-w-full' : ''}`}>

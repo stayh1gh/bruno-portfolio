@@ -67,17 +67,6 @@ export function WorkGrid({
           </Deal>
         ))}
       </ul>
-      <div className="mt-[clamp(32px,5vh,48px)] flex justify-center">
-        <a
-          href="#work"
-          className="group/all flex h-11 items-center gap-2 rounded-full border border-white/[0.14] px-5 text-[15px] font-medium text-[#fafafa] transition-colors hover:bg-white/[0.08]"
-        >
-          See all work
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden className="transition-transform duration-300 group-hover/all:translate-x-0.5">
-            <path d="M5.5 3.5L9 7l-3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </a>
-      </div>
     </div>
   )
 }

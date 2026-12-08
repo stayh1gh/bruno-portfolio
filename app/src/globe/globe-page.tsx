@@ -520,18 +520,38 @@ export function GlobePage() {
     }
     // On Work the keys scroll the box first, then go back up from its top; partway, they finish the
     // way they point.
-    const keyStep = (dir: number) => {
+    // The arrows go a section at a time (Work, About, the footer), scrolling there; Page Up/Down and
+    // Space page through the box.
+    let aim: number | null = null // where an arrow's scroll is heading, while it's on its way
+    let aimEnd = 0
+    const keyStep = (dir: number, bySection: boolean) => {
       const el = workBox()
       const d = drift.current
-      if (d > 0 && d < 1) driftToRef.current(dir > 0 ? 1 : 0)
-      else if (el && !atEdge(el, dir)) el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: 'smooth' })
-      else if (!(target.current === WORK && dir > 0)) go(dir)
+      if (d > 0 && d < 1) return driftToRef.current(dir > 0 ? 1 : 0)
+      if (el && bySection) {
+        const max = el.scrollHeight - el.clientHeight
+        // Each section's top (they're the box's children; the first is the box's own top).
+        const tops = [...el.children].map((c, i) => (i === 0 ? 0 : Math.min(max, (c as HTMLElement).offsetTop - el.offsetTop)))
+        const from = aim ?? el.scrollTop
+        const next = dir > 0 ? tops.find((y) => y > from + 4) : [...tops].reverse().find((y) => y < from - 4)
+        if (next !== undefined) {
+          aim = next
+          window.clearTimeout(aimEnd)
+          aimEnd = window.setTimeout(() => (aim = null), 900)
+          return el.scrollTo({ top: next, behavior: 'smooth' })
+        }
+        if (dir > 0) return
+        aim = null
+      } else if (el && !atEdge(el, dir)) return el.scrollBy({ top: dir * el.clientHeight * 0.8, behavior: 'smooth' })
+      if (!(target.current === WORK && dir > 0)) go(dir)
     }
     const onKey = (e: KeyboardEvent) => {
       if (away()) return
       if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
-      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) keyStep(1)
-      else if (['ArrowUp', 'PageUp'].includes(e.key)) keyStep(-1)
+      if (e.key === 'ArrowDown') keyStep(1, true)
+      else if (e.key === 'ArrowUp') keyStep(-1, true)
+      else if (['PageDown', ' '].includes(e.key)) keyStep(1, false)
+      else if (e.key === 'PageUp') keyStep(-1, false)
       else if (onGlobe(target.current) && e.key === 'ArrowRight') moveRef.current(1)
       else if (onGlobe(target.current) && e.key === 'ArrowLeft') moveRef.current(-1)
       else return
@@ -549,6 +569,7 @@ export function GlobePage() {
       window.removeEventListener('touchend', onTouchEnd)
       window.removeEventListener('keydown', onKey)
       window.clearTimeout(snap)
+      window.clearTimeout(aimEnd)
     }
   }, [bare, preset])
 
@@ -1311,8 +1332,8 @@ function RocketFlight({
       }
       const rest = heading(1)
       back = animate(0, 1, {
-        duration: 2.6,
-        delay: 0.6,
+        duration: 1.4,
+        delay: 0.1,
         ease: [0.2, 0.7, 0.2, 1],
         onUpdate: (k) => {
           const p = at(k)
