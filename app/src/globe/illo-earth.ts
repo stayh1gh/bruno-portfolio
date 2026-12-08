@@ -210,7 +210,7 @@ export const PRESETS: Record<string, IlloPreset> = {
     rimAmount: 0.5,
     halo: null,
     blur: 2.5,
-    // Tipped just enough that São Paulo, and the pin on it, shows in the visible top of the globe
+    // Tipped just enough that Salvador (home), and the pin on it, shows in the visible top of the globe
     // (upright, as in the Figma frame, it sits below the screen's bottom edge).
     lift: 22,
     // Measured from the Figma frame: radius 528 and centre 26px below the bottom, on a 900-high screen.
