@@ -210,7 +210,7 @@ export const PRESETS: Record<string, IlloPreset> = {
     rimAmount: 0.5,
     halo: null,
     blur: 2.5,
-    // Tipped just enough that São Paulo, and the pin on it, shows in the visible top of the globe
+    // Tipped just enough that Salvador (home), and the pin on it, shows in the visible top of the globe
     // (upright, as in the Figma frame, it sits below the screen's bottom edge).
     lift: 22,
     // Measured from the Figma frame: radius 528 and centre 26px below the bottom, on a 900-high screen.
@@ -260,6 +260,11 @@ export type IlloEarthOptions = {
    * (1 = straight at us, 0 = on the edge, below 0 = round the back).
    */
   onPin?: (index: number, x: number, y: number, facing: number) => void
+  /**
+   * While the globe leaves (`leave`): just under its bottom edge (px from the top of the screen), so
+   * the next section can ride up right behind it; `t` is how far it has gone (0 in view, 1 gone).
+   */
+  onAway?: (under: number, t: number) => void
   /** For presets with the real sun: the moment to light (default: now, kept current). */
   time?: Date
   /** Turn the globe by dragging (default true). Off when the page moves it (`travel`). */
@@ -771,7 +776,8 @@ export class IlloEarth {
   private sunOnGlobe = new THREE.Vector3() // the subsolar point, on the unit globe before turning
   private trail = new Trail('#ffffff')
   private viewT = 0 // 0 = hero framing, 1 = focus framing
-  private away = { t: 0, from: 0, to: 0, start: 0 } // 0 = in view, 1 = gone up off the screen
+  private away = { t: 0, from: 0, to: 0, start: 0, follow: false } // 0 = in view, 1 = gone up off the screen
+  private awayDist = 1 // px the globe rises over its whole exit (`awayDistance`)
   private planet?: Planet // the small ringed planet of the footer view
   private flight?: {
     start: number
@@ -979,32 +985,57 @@ export class IlloEarth {
     const radius = heroRadius + (focusRadius - heroRadius) * t
     // Leaving (`leave`): the globe rises until it's clear of the top edge; the sky stays.
     const placedY = heroY + (focusY - heroY) * t
-    const centreY = placedY - this.away.t * (placedY + radius * 1.15)
+    this.awayDist = placedY + radius * 1.15
+    const centreY = placedY - this.away.t * this.awayDist
     frameAt(this.camera, w, h, radius, centreY)
     this.opts.onLayout?.(heroY - heroRadius)
+    // At the end of the rise this is 0: the section behind it lands at the top of the screen.
+    this.opts.onAway?.(centreY + radius * 1.15, this.away.t)
   }
 
   /**
    * Bring the footer's small planet in from the right edge (`on`), or send it back out. `spot`:
    * where it sits, its centre in px from the top left and its radius in px.
    */
-  setPlanet(on: boolean, spot?: { x: number; y: number; r: number }) {
+  setPlanet(on: boolean, spot?: { x: number; y: number; r: number }, instant = false) {
     if (!this.planet) return
     if (spot) this.planet.place(spot.x, spot.y, spot.r)
-    this.planet.show(on, this.clock.elapsedTime)
+    this.planet.show(on, this.clock.elapsedTime, instant)
+  }
+
+  /** How far the globe rises over its whole exit, px: scrolled one to one, it moves with the page. */
+  awayDistance() {
+    return this.awayDist
+  }
+
+  /** Follow the scroll: the globe eases, frame by frame, to `t` of its exit (0 in place, 1 gone). */
+  follow(t: number) {
+    this.away = { t: this.away.t, from: this.away.t, to: t, start: this.clock.elapsedTime, follow: true }
+    if (this.reduce) {
+      this.away.t = t
+      this.frame(this.size.w, this.size.h)
+    }
   }
 
   /** Send the globe up and off the screen (`true`), or bring it back; the sky and stars stay. */
   leave(out: boolean) {
     const to = out ? 1 : 0
     if (this.away.to === to) return
-    this.away = { t: this.away.t, from: this.away.t, to, start: this.clock.elapsedTime }
-    if (this.reduce) this.away.t = to
+    this.away = { t: this.away.t, from: this.away.t, to, start: this.clock.elapsedTime, follow: false }
+    if (this.reduce) {
+      this.away.t = to
+      this.frame(this.size.w, this.size.h)
+    }
   }
 
   private rise() {
     const a = this.away
     if (a.t === a.to) return
+    if (a.follow) {
+      // Smoothing the wheel's steps: a quarter of the way there each frame.
+      a.t = Math.abs(a.to - a.t) < 0.0005 ? a.to : a.t + (a.to - a.t) * 0.25
+      return this.frame(this.size.w, this.size.h)
+    }
     const s = Math.min(1, (this.clock.elapsedTime - a.start) / 1.4)
     const e = s < 0.5 ? 4 * s * s * s : 1 - Math.pow(-2 * s + 2, 3) / 2 // ease in-out
     a.t = s >= 1 ? a.to : a.from + (a.to - a.from) * e

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 export type LatLng = { lat: number; lng: number }
 
 /** Where Bruno lives: the first pin, shown on arrival. */
-export const HOME: LatLng = { lat: -23.55, lng: -46.63 } // São Paulo
+export const HOME: LatLng = { lat: -12.977, lng: -38.501 } // Salvador, Bahia
 
 const D = Math.PI / 180
 

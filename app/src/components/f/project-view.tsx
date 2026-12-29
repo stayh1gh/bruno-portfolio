@@ -272,11 +272,11 @@ function Study({ study, root, pad }: { study: CaseStudy; root: RefObject<HTMLDiv
         </dl>
       </Reveal>
 
-      {study.hero && (
-        <Reveal root={root}>
-          <Figure fig={study.hero} />
+      {[study.hero ?? []].flat().map((f, i) => (
+        <Reveal key={i} root={root}>
+          <Figure fig={f} />
         </Reveal>
-      )}
+      ))}
 
       {study.sections?.map((s, i) => (
         <Reveal key={i} root={root} className="grid gap-6 md:grid-cols-12">

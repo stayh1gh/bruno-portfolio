@@ -8,7 +8,7 @@ import type { Place } from './places'
  *
  * - atlas: no box, a map label on the sky: the name in Marcellus, a spaced caps line, a leader line.
  * - stamp: a postage stamp with the company's logo, a round postmark (city, year) over its corner.
- * - pass: a boarding pass from home (GRU) to the company's city, with a tear-off stub.
+ * - pass: a boarding pass from home (SSA) to the company's city, with a tear-off stub.
  * - log: a mission readout: coordinates, name, role and year in mono, salmon corner brackets.
  */
 export type CardStyle = 'now' | 'atlas' | 'stamp' | 'pass' | 'log'
@@ -42,7 +42,7 @@ type Info = { name: string; role: string; city: string; year: string; logo?: str
 
 function info(place: Place): Info {
   if (place.kind === 'home')
-    return { name: 'Bruno Paradas', role: 'Product Designer & Design Engineer', city: 'São Paulo', year: 'Home', logo: '/globe/avatar.png', lat: place.at.lat, lng: place.at.lng, home: true }
+    return { name: 'Bruno Paradas', role: 'Product Designer & Design Engineer', city: 'Salvador', year: 'Home', logo: '/globe/avatar.png', lat: place.at.lat, lng: place.at.lng, home: true }
   return {
     name: place.job.company,
     role: place.job.role.replace(/, (freelance|contractor)$/, ''),
@@ -162,11 +162,11 @@ function Pass({ p }: { p: Info }) {
             </span>
           </div>
           <div className="flex items-center gap-3 leading-none font-semibold tracking-[-0.01em]" style={{ color: INK }}>
-            <span className="text-[26px]">GRU</span>
+            <span className="text-[26px]">SSA</span>
             <svg width="44" height="10" viewBox="0 0 44 10" aria-hidden>
               <path d="M0 5 H40 M35 1 L40 5 L35 9" fill="none" stroke={SALMON} strokeWidth="1.5" />
             </svg>
-            <span className="text-[26px]">{p.home ? 'GRU' : to}</span>
+            <span className="text-[26px]">{p.home ? 'SSA' : to}</span>
           </div>
           <div className="flex gap-5">
             {[

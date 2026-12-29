@@ -34,7 +34,7 @@ Decisions so far:
 
 - `globe-page.tsx` — the page: canvas + intro text, fades in when the globe is ready. Picks the look
   from the URL: default **low-poly**, `?look=pixel`, `?look=real`.
-- `geo.ts` — lat/lng ↔ sphere, `facing()` (yaw/pitch to bring a place to the viewer), `HOME` = São Paulo.
+- `geo.ts` — lat/lng ↔ sphere, `facing()` (yaw/pitch to bring a place to the viewer), `HOME` = Salvador, Bahia (was São Paulo until Dec 8; older notes below still say São Paulo).
 - `globe-rig.ts` — shared by every look: `frameCamera` (globe centre at the bottom edge so only the top
   half shows; on tall phones the top sits at 40% of the height), `GlobeRig` (yaw/pitch, drag with inertia).
 - `stars.ts` — soft twinkling star field, shared.

@@ -263,7 +263,7 @@ export const OTHER_WORK = [
   { title: 'ChildFund donations', src: '/images/other/childfund.webp' },
 ]
 
-/** The Designs overlay's grid (after shaahid.in/designs): screens and explorations, in this order. */
+/** The Designs grid (after shaahid.in/designs): screens and explorations, in this order. */
 export const DESIGNS = [
   { title: 'BuzzFeed · Campaign builder', src: '/images/other/buzzfeed-campaign.webp' },
   { title: 'Walmart Marketplace · Pro Seller', src: '/images/other/walmart-proseller.webp' },
