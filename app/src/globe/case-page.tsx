@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { type Project } from '@/data'
 import { CASE_STUDIES, type Figure, type Section } from '@/case-studies'
 import { CardMedia } from '@/components/work'
+import { FullScreen } from './full-screen'
 
 /**
  * A project's page (Figma "Project page", 342:307): light. Back to work, the project's line in
@@ -330,7 +331,13 @@ export function CasePage({
                   className="relative aspect-[786/484] w-full overflow-hidden rounded-[12px]"
                   style={{ background: TILE, visibility: flying ? 'hidden' : 'visible' }}
                 >
-                  <Cover project={project} />
+                  {project.media.kind === 'video' ? (
+                    <FullScreen label={`${project.client} walkthrough`}>
+                      <Cover project={project} />
+                    </FullScreen>
+                  ) : (
+                    <Cover project={project} />
+                  )}
                 </div>
               </div>
 
@@ -344,11 +351,11 @@ export function CasePage({
                   </div>
                 </Rise>
               )}
-              {study?.hero && (
-                <Reveal root={scroller} className="w-full">
-                  <Media figure={study.hero} />
+              {[study?.hero ?? []].flat().map((f, i) => (
+                <Reveal key={i} root={scroller} className="w-full">
+                  <Media figure={f} />
                 </Reveal>
-              )}
+              ))}
               {sections.map((s, i) => (
                 <Reveal key={i} root={scroller} className="w-full">
                   <CaseSection section={s} />
@@ -532,10 +539,12 @@ function Media({ figure: given, fill }: { figure: Figure; fill?: boolean }) {
       <div style={{ background: TILE }} className={`rounded-[18px] p-2 ${figure.natural ? 'mx-auto w-fit max-w-full' : ''}`}>
         <div className="overflow-hidden rounded-[12px]">
           {figure.video ? (
-            <video autoPlay muted loop playsInline poster={figure.video.poster} aria-label={figure.alt} className="block w-full">
-              {figure.video.webm && <source src={figure.video.webm} type="video/webm" />}
-              {figure.video.mp4 && <source src={figure.video.mp4} type="video/mp4" />}
-            </video>
+            <FullScreen label={figure.alt ?? 'film'}>
+              <video autoPlay muted loop playsInline poster={figure.video.poster} aria-label={figure.alt} className="block w-full">
+                {figure.video.webm && <source src={figure.video.webm} type="video/webm" />}
+                {figure.video.mp4 && <source src={figure.video.mp4} type="video/mp4" />}
+              </video>
+            </FullScreen>
           ) : (
             figure.src && <img src={figure.src} alt={figure.alt ?? ''} loading="lazy" className={figure.natural ? 'block max-h-[80vh] w-auto' : 'block w-full'} />
           )}

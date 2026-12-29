@@ -27,7 +27,8 @@ export type CaseStudy = {
   year: string
   disciplines: string[]
   intro: string[]
-  hero?: Figure
+  /** One figure after the overview, or several in order. */
+  hero?: Figure | Figure[]
   sections?: Section[]
   role?: string
   roleAvatar?: string
@@ -45,17 +46,29 @@ export const CASE_STUDIES: Record<string, CaseStudy> = {
       'Reflections lets a talent decide exactly what a brand may make with their likeness using AI, and have it enforced. Every request is checked against the license before anything is made, and the talent approves every final.',
       'I was the only designer on a team of two founders and two engineers. We shipped every day, with AI agents writing most of the code. My job became designing and building at that speed.',
     ],
-    hero: {
-      // The real app, recorded locally (portfolio-videos, composition "Reflections"). The homepage
-      // scroll is the project's cover (data.ts), so it isn't repeated here.
-      video: {
-        mp4: '/images/reflections/studio.mp4',
-        webm: '/images/reflections/studio.webm',
-        poster: '/images/reflections/studio-poster.jpg',
+    // The real app, recorded locally (portfolio-videos, compositions "ReflectionsLicense" and
+    // "Reflections"), in the order the work happens. The homepage scroll is the project's cover (data.ts),
+    // so it isn't repeated here.
+    hero: [
+      {
+        video: {
+          mp4: '/images/reflections/license.mp4',
+          webm: '/images/reflections/license.webm',
+          poster: '/images/reflections/license-poster.jpg',
+        },
+        alt: 'Creating a license by chat: choosing photos, answering questions about the campaign and its limits, reviewing the terms, and the license issued',
+        caption: 'Creating a license: answer a few questions, and the terms write themselves',
       },
-      alt: 'Creating with Studio: picking two photos, asking for three versions, and the drafts it makes',
-      caption: 'Creating with Studio: pick the photos, say what to change, get drafts',
-    },
+      {
+        video: {
+          mp4: '/images/reflections/studio.mp4',
+          webm: '/images/reflections/studio.webm',
+          poster: '/images/reflections/studio-poster.jpg',
+        },
+        alt: 'Creating with Studio: picking two photos, asking for three versions, and the drafts it makes',
+        caption: 'Creating with Studio: pick the photos, say what to change, get drafts',
+      },
+    ],
     sections: [
       {
         heading: 'Keeping up with the code',
